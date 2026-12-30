@@ -35,21 +35,21 @@ Verify cryptographic continuity of `data/ad_ledger.db` (`decision_ledger`) after
 sqlite3 data/ad_ledger.db "PRAGMA wal_checkpoint(TRUNCATE);"
 
 # 2. Verify append-only hash chain (genesis prev_entry_hash = '0'*64, hmac_key_id epochs)
-python -c "from ad_guard_pilot.ledger.store import verify_ledger_chain; print(verify_ledger_chain('data/ad_ledger.db'))"
+python -c "import os; from pathlib import Path; from ad_guard_pilot.ledger.store import LedgerStore; print(LedgerStore(Path('data/ad_ledger.db')).verify_ledger_chain(active_secrets=(os.environ['PLAN_SIGNING_SECRET'],)))"
 ```
 
-- **Expected Output:** `OK` / `True` with zero broken `prev_entry_hash` links or `BEFORE UPDATE` / `BEFORE DELETE` trigger tampering.
+- **Expected Output:** `LedgerVerificationResult(valid=True, ...)` with zero broken `prev_entry_hash` links or `BEFORE UPDATE` / `BEFORE DELETE` trigger tampering.
 - **On Mismatch:** Immediately quarantine affected agents in `config/agent_registry.yaml`, preserve `data/ad_ledger.db*` and `audit_logs/`, and escalate to Security/SRE.
 
 ---
 
 ## 4. Offline Policy Replay & Shadow Cutover (`replay-policy` & `SHADOW_MODE`)
 
-Validate candidate `policies/*.cedar` changes against historical `decision_ledger` traces (`mode=ro`) before enabling `POLICY_MODE=ENFORCE`:
+Validate candidate `policies/*.cedar` changes against historical `decision_ledger` traces (`mode=ro`) before enabling `POLICY_MODE=ENFORCE` (the `replay-policy` CLI flag is finalized in Phase 11.7; `evaluate_cedar_policy` in `src/ad_guard_pilot/guardrails/cedar.py` provides programmatic evaluation):
 
 ```bash
-# 1. Replay historical decision_ledger traces against candidate Cedar policies (read-only)
-ad-guard-pilot replay-policy --ledger data/ad_ledger.db --policy-dir policies/
+# 1. Verify Cedar policy evaluation against a sample action (read-only)
+python -c "from pathlib import Path; from ad_guard_pilot.guardrails.cedar import evaluate_cedar_policy; print(evaluate_cedar_policy(Path('policies/ad_guard.cedar'), action='PROPOSE_BUDGET_SHIFT', risk_score=3, tenant_id='spectrum'))"
 
 # 2. Validate Gate 5 Shadow Mode (logs decisions, confidence, & cost; blocks all external writes -> SHADOW_AUDIT_ONLY)
 SHADOW_MODE=true POLICY_MODE=ENFORCE python scripts/verify_skeleton.py

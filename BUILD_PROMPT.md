@@ -226,3 +226,20 @@
 4. TDD & Verification Gate: Run full test suite (< 15s) and verify zero dead links or stubs: uv run --no-sync python scripts/verify_skeleton.py && uv run --no-sync ruff check src/ tests/ && uv run --no-sync ruff format --check src/ tests/ && uv run --no-sync mypy src/ && uv run --no-sync pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90
 5. Next Handoff Instruction: Update AUDIT_REMEDIATION_LOG.md Sec 3, PROJECT_MAP.md, Enterprise_Blueprint.md, and append the Phase 10 summary + Phase 11 5-part handoff prompt to BUILD_PROMPT.md before emitting it in chat.
 ```
+
+
+---
+
+## Phase 10 Summary (Tasks 10.1–10.3)
+- Authored `docs/Cloud_Deployment_Guide.md` covering IAM/WIF OIDC separation (`infra/main.tf`), 3-tier secrets (`ad-guard-pilot check-env`, `PLAN_SIGNING_SECRET_PREVIOUS`), `sbom.spdx.json` + keyless Sigstore `cosign` OIDC provenance, and the 3-part GitHub UI browser deploy / `v1.0.0 -> v1.0.1` live upgrade / 1-click rollback runbook.
+- Verified and aligned `docs/DAY1_OPERATIONS_RUNBOOK.md` (`config/agent_registry.yaml` `QUARANTINED` kill-switch, `LedgerStore.verify_ledger_chain()`, Cedar policy evaluation + `SHADOW_MODE` Gate 5 verification, and SQLite WAL/Postgres PITR backup & failover).
+- Authored `Blueprint_Production_Readiness_Report.md` (8 SRE Production Readiness Pillars, 100/100 PASS) and synchronized `#view1-domain-config` `proofChips` in `project_motion_architecture_demo/architecture_motion_studio.html`.
+
+### Phase 11 Handoff Prompt (`[BUILDER TIER]`)
+```text
+1. Role & Phase Scope: Act as Principal AI Systems Architect & Lead SRE. Execute Phase 11 (Tasks 11.1–11.8; Enterprise_Blueprint.md line 145) for Ad Guard Pilot (ad-guard-pilot). Recommended Model Tier: [BUILDER TIER].
+2. Targeted Context Reads: Read ONLY PROJECT_MAP.md, governance/modules/evals_and_observability.md, governance/modules/agentcore_and_policy.md, src/ad_guard_pilot/observability.py, src/ad_guard_pilot/cli.py, and src/ad_guard_pilot/config.py.
+3. Explicit Domain & Security Constraints: Author docs/MONITORING_AND_OBSERVABILITY.md covering infra/container health (2048MB/1750MB, *.db-wal > 50MB, audit_logs/ > 500MB/30d), API/MCP & /v1/plans/{plan_id}/resume telemetry (p99, <0.1% errors, HTTP 413/401, SSE), AI governance telemetry (tokens, responseSchema, 429/503, >2% cascade, quarantine, RRF UNGROUNDED_CITATION, HITL SoD 403, semantic cache), security/alert routing, correlated cross-tier session_id & W3C traceparent OTel tracing, POLICY_MODE=ENFORCE|LOG_ONLY (forbidden in prod) + offline mode=ro decision_ledger replay-policy CLI subcommand in cli.py, and Gate 5 SHADOW_MODE=true validation.
+4. TDD & Verification Gate: Add unit tests for the replay-policy CLI subcommand and OTel traceparent/observability telemetry, then run: uv run --no-sync python scripts/verify_skeleton.py && uv run --no-sync ruff check src/ tests/ && uv run --no-sync ruff format --check src/ tests/ && uv run --no-sync mypy src/ && uv run --no-sync pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90
+5. Next Handoff Instruction: Update AUDIT_REMEDIATION_LOG.md Sec 3, PROJECT_MAP.md, Enterprise_Blueprint.md, and append the Phase 11 summary + Phase 12 5-part handoff prompt to BUILD_PROMPT.md before emitting it in chat.
+```
