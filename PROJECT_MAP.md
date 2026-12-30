@@ -11,7 +11,7 @@
 - `modular_prompt.md` - 7-section PromptOps registry (`Refine Prompt:`, Autopilot, `AUDIT ONLY`, `CR-GUARD`, Runtime, Red-Team, `Enhance Template:`).
 - `init_project.py`, `bootstrap.ps1`, `bootstrap.sh`, `.pre-commit-config.yaml`, `pyproject.toml`, `uv.lock`, `.env.example`, `evals/golden_cases.json`, `tests/test_init_project.py`, `.github/workflows/ci.yml`.
 - `project_motion_architecture_demo/architecture_motion_studio.html` & `README.md` - Offline HTML5/SVG Motion Studio (View 1 + View 2 Tab D Golden Path & Shadow/FinOps Simulator).
-- `docs/Business_Brief_Questions.md`, `docs/DISCOVERY_WORKSHOP_TEMPLATE.md`, `docs/Cloud_Deployment_Guide.md`, `docs/DAY1_OPERATIONS_RUNBOOK.md`, `docs/MANUAL_TESTING_GUIDE.md`, `Blueprint_Production_Readiness_Report.md`, `docs/adr/`, `docs/DEVIATION_LOG.md` & `Forensics.md` - Phase `-1` Q&A (`CR-000`), FDE discovery, Cloud Deploy, Day-1 ops, Manual Testing, SRE Readiness, ADRs, Deviation Log, & `AUDIT ONLY` report.
+- `docs/Business_Brief_Questions.md`, `docs/DISCOVERY_WORKSHOP_TEMPLATE.md`, `docs/Cloud_Deployment_Guide.md`, `docs/DAY1_OPERATIONS_RUNBOOK.md`, `docs/MONITORING_AND_OBSERVABILITY.md`, `docs/MANUAL_TESTING_GUIDE.md`, `Blueprint_Production_Readiness_Report.md`, `docs/adr/`, `docs/DEVIATION_LOG.md` & `Forensics.md` - Phase `-1` Q&A (`CR-000`), FDE discovery, Cloud Deploy, Day-1 ops, Observability, Manual Testing, SRE Readiness, ADRs, Deviation Log, & `AUDIT ONLY` report.
 
 ## Tier-2 Modules (`governance/modules/`) & Domain Pack (`governance/domains/`)
 - `governance/modules/README.md` - Tier-2 module & domain pack index.

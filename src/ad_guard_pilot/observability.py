@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 from datetime import UTC, datetime, timedelta
@@ -20,6 +21,32 @@ from ad_guard_pilot.models.telemetry import quantize_usd
 DEFAULT_AUDIT_FILE_MAX_BYTES = 50 * 1024 * 1024
 DEFAULT_AUDIT_RETENTION_DAYS = 30
 DEFAULT_AUDIT_TOTAL_MAX_BYTES = 500 * 1024 * 1024
+_TRACEPARENT_RE = re.compile(r"^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$")
+
+
+def parse_traceparent(header: str | None) -> tuple[str, str, str] | None:
+    """Parse and validate a W3C traceparent header into (trace_id, parent_span_id, trace_flags)."""
+    if not header:
+        return None
+    match = _TRACEPARENT_RE.match(header.strip().lower())
+    if match is None:
+        return None
+    version, trace_id, parent_id, flags = match.groups()
+    if version == "ff" or trace_id == "0" * 32 or parent_id == "0" * 16:
+        return None
+    return trace_id, parent_id, flags
+
+
+def build_traceparent(*, trace_id: str, span_id: str, sampled: bool = True) -> str:
+    """Construct a W3C traceparent header (`00-<trace_id>-<span_id>-<flags>`)."""
+    clean_trace = trace_id.strip().lower()
+    clean_span = span_id.strip().lower()
+    if len(clean_trace) != 32 or clean_trace == "0" * 32:
+        raise ValueError("trace_id must be a 32-char non-zero hex string")
+    if len(clean_span) != 16 or clean_span == "0" * 16:
+        raise ValueError("span_id must be a 16-char non-zero hex string")
+    flags = "01" if sampled else "00"
+    return f"00-{clean_trace}-{clean_span}-{flags}"
 
 
 class TelemetryRecord(BaseModel):
@@ -31,6 +58,8 @@ class TelemetryRecord(BaseModel):
     event_name: str = Field(min_length=1, max_length=128)
     tenant_id: str = Field(min_length=1, max_length=64)
     trace_id: str = Field(default="00000000000000000000000000000000", min_length=1, max_length=128)
+    session_id: str | None = Field(default=None, max_length=128)
+    traceparent: str | None = Field(default=None, max_length=128)
     attributes: dict[str, Any] = Field(default_factory=dict)
     recorded_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
@@ -192,6 +221,8 @@ class AuditLogExporter:
         event_name: str,
         tenant_id: str,
         trace_id: str = "00000000000000000000000000000000",
+        session_id: str | None = None,
+        traceparent: str | None = None,
         attributes: dict[str, Any] | None = None,
         now: datetime | None = None,
     ) -> Path:
@@ -201,6 +232,8 @@ class AuditLogExporter:
             event_name=event_name,
             tenant_id=tenant_id,
             trace_id=trace_id,
+            session_id=session_id,
+            traceparent=traceparent,
             attributes=attributes,
         )
         encoded_line = f"{line}\n".encode()
@@ -297,14 +330,44 @@ class ObservabilityManager:
         error: bool = False,
         tokens_used: int = 0,
         cascade_fallback: bool = False,
+        session_id: str | None = None,
+        traceparent: str | None = None,
+        agent_id: str | None = None,
+        policy_version_hash: str | None = None,
+        cedar_decision: str | None = None,
+        selected_tools_count: int | None = None,
+        shadow_mode: bool | None = None,
         attributes: dict[str, Any] | None = None,
     ) -> None:
         """Record OTel span/counters, thread-safe metrics, and optional JSONL audit log."""
         start_ns = time.monotonic_ns()
+        parsed_tp = parse_traceparent(traceparent)
+        resolved_trace_id = parsed_tp[0] if parsed_tp is not None else "00000000000000000000000000000000"
+
         with self.tracer.start_as_current_span(event_name) as span:
             span.set_attribute("tenant.id", tenant_id)
+            span.set_attribute("tenant_id", tenant_id)
             span.set_attribute("ad_guard.latency_ms", latency_ms)
             span.set_attribute("ad_guard.error", error)
+            if session_id is not None:
+                span.set_attribute("session_id", session_id)
+            if traceparent is not None:
+                span.set_attribute("traceparent", traceparent)
+            if agent_id is not None:
+                span.set_attribute("agent_id", agent_id)
+            if policy_version_hash is not None:
+                span.set_attribute("policy_version_hash", policy_version_hash)
+            if cedar_decision is not None:
+                span.set_attribute("cedar_decision", cedar_decision)
+            if selected_tools_count is not None:
+                span.set_attribute("selected_tools_count", selected_tools_count)
+            if shadow_mode is not None:
+                span.set_attribute("shadow_mode", shadow_mode)
+
+            span_ctx = span.get_span_context()
+            if parsed_tp is None and span_ctx is not None and span_ctx.trace_id:
+                resolved_trace_id = f"{span_ctx.trace_id:032x}"
+
             self._request_counter.add(1, {"tenant_id": tenant_id, "event_name": event_name})
             if error:
                 self._error_counter.add(1, {"tenant_id": tenant_id, "event_name": event_name})
@@ -319,9 +382,22 @@ class ObservabilityManager:
             merged_attrs = dict(attributes or {})
             merged_attrs["latency_ms"] = latency_ms
             merged_attrs["recorded_overhead_ns"] = time.monotonic_ns() - start_ns
+            if agent_id is not None:
+                merged_attrs["agent_id"] = agent_id
+            if policy_version_hash is not None:
+                merged_attrs["policy_version_hash"] = policy_version_hash
+            if cedar_decision is not None:
+                merged_attrs["cedar_decision"] = cedar_decision
+            if selected_tools_count is not None:
+                merged_attrs["selected_tools_count"] = selected_tools_count
+            if shadow_mode is not None:
+                merged_attrs["shadow_mode"] = shadow_mode
             self.exporter.export_event(
                 event_name=event_name,
                 tenant_id=tenant_id,
+                trace_id=resolved_trace_id,
+                session_id=session_id,
+                traceparent=traceparent,
                 attributes=merged_attrs,
             )
 
@@ -342,6 +418,8 @@ def emit_structured_event(
     event_name: str,
     tenant_id: str,
     trace_id: str = "00000000000000000000000000000000",
+    session_id: str | None = None,
+    traceparent: str | None = None,
     attributes: dict[str, Any] | None = None,
 ) -> str:
     """Serialize a structured telemetry event as canonical UTF-8 JSON."""
@@ -349,6 +427,8 @@ def emit_structured_event(
         event_name=event_name,
         tenant_id=tenant_id,
         trace_id=trace_id,
+        session_id=session_id,
+        traceparent=traceparent,
         attributes=attributes or {},
     )
     return json.dumps(record.model_dump(mode="json"), sort_keys=True, ensure_ascii=False)

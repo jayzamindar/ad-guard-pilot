@@ -49,7 +49,7 @@ def strip_and_inject_identity(tool_args: dict[str, Any], identity: PlatformIdent
 def enforce_worker_memory_ceiling(max_data_mb: int = 2048, *, watchdog_mb: int = 1750) -> tuple[bool, float]:
     """Apply POSIX RLIMIT_DATA (clamped via getrlimit) and check physical RSS."""
     if sys.platform != "win32":
-        import resource  # type: ignore[import-not-found]
+        import resource
 
         limit_bytes = max_data_mb * 1024 * 1024
         soft, hard = resource.getrlimit(resource.RLIMIT_DATA)

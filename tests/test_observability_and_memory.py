@@ -21,7 +21,9 @@ from ad_guard_pilot.observability import (
     AuditLogExporter,
     AuditMetrics,
     ObservabilityManager,
+    build_traceparent,
     emit_structured_event,
+    parse_traceparent,
 )
 from ad_guard_pilot.rag import (
     LONG_TERM_MEMORY_TTL_DAYS,
@@ -252,3 +254,50 @@ def test_ledger_v1_to_v2_upgrade_and_check_env(tmp_path: Path) -> None:
     ok, messages = run_check_env(Settings(environment="development", ledger_db_path=db_path))
     assert ok is True
     assert any("user_version=2" in msg for msg in messages)
+
+
+def test_otel_traceparent_and_cross_tier_session_correlation(tmp_path: Path) -> None:
+    """Verify W3C traceparent parsing/building and correlated session_id/policy attributes."""
+    trace_id = "4bf92f3577b34da6a3ce929d0e0e4736"
+    span_id = "00f067aa0ba902b7"
+    tp = build_traceparent(trace_id=trace_id, span_id=span_id, sampled=True)
+    assert tp == f"00-{trace_id}-{span_id}-01"
+    assert parse_traceparent(tp) == (trace_id, span_id, "01")
+    assert parse_traceparent("ff-00000000000000000000000000000000-00f067aa0ba902b7-01") is None
+    assert parse_traceparent("invalid") is None
+
+    with pytest.raises(ValueError, match="trace_id"):
+        build_traceparent(trace_id="0" * 32, span_id=span_id)
+
+    log_dir = tmp_path / "otel_logs"
+    tracer_spy = _SpyProvider()
+    meter_spy = _SpyProvider()
+    manager = ObservabilityManager(
+        audit_log_dir=log_dir,
+        tracer_provider=tracer_spy,
+        meter_provider=meter_spy,
+    )
+    manager.record_operation(
+        event_name="mcp_tool_call",
+        tenant_id="spectrum",
+        latency_ms=18.4,
+        session_id="sess-12345",
+        traceparent=tp,
+        agent_id="ad-guard-orchestrator",
+        policy_version_hash="abcd1234abcd1234",
+        cedar_decision="ALLOW",
+        selected_tools_count=2,
+        shadow_mode=True,
+    )
+    manager.shutdown()
+
+    jsonl_files = list(log_dir.glob("audit-*.jsonl"))
+    assert len(jsonl_files) == 1
+    record = json.loads(jsonl_files[0].read_text(encoding="utf-8").splitlines()[0])
+    assert record["trace_id"] == trace_id
+    assert record["session_id"] == "sess-12345"
+    assert record["traceparent"] == tp
+    assert record["attributes"]["agent_id"] == "ad-guard-orchestrator"
+    assert record["attributes"]["cedar_decision"] == "ALLOW"
+    assert record["attributes"]["selected_tools_count"] == 2
+    assert record["attributes"]["shadow_mode"] is True

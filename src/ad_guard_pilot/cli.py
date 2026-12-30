@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import json
 import sqlite3
 import sys
 from pathlib import Path
+from typing import Any
 
 from ad_guard_pilot.config import Settings, get_settings, validate_production_secrets
+from ad_guard_pilot.guardrails.cedar import CedarEvaluator
+from ad_guard_pilot.models.actions import ActionType
 
 MIN_SUPPORTED_SCHEMA_VERSION = 1
 EXPECTED_SCHEMA_VERSION = 2
@@ -18,7 +22,8 @@ def run_check_env(settings: Settings | None = None) -> tuple[bool, list[str]]:
     """Run fail-closed environment, secret, and schema preflight checks."""
     active = settings if settings is not None else get_settings()
     messages: list[str] = [
-        f"[check-env] environment={active.environment} policy_mode={active.policy_mode} port={active.port}"
+        f"[check-env] environment={active.environment} policy_mode={active.policy_mode} "
+        f"shadow_mode={active.shadow_mode} port={active.port}"
     ]
     ok = True
 
@@ -66,17 +71,156 @@ def run_check_env(settings: Settings | None = None) -> tuple[bool, list[str]]:
     return ok, messages
 
 
+def run_replay_policy(
+    *,
+    policy_file: Path,
+    db_path: Path | None = None,
+) -> tuple[bool, list[str], dict[str, Any]]:
+    """Evaluate historical decision_ledger rows read-only (mode=ro) against a candidate Cedar policy."""
+    target_db = db_path if db_path is not None else get_settings().ledger_db_path
+    if not target_db.exists():
+        return False, [f"[replay-policy] FAIL: ledger DB not found: {target_db}"], {}
+
+    try:
+        evaluator = CedarEvaluator(policy_path=policy_file)
+    except (FileNotFoundError, OSError) as exc:
+        return False, [f"[replay-policy] FAIL: {exc}"], {}
+
+    uri = f"{target_db.resolve().as_uri()}?mode=ro"
+    total_rows = 0
+    evaluated_rows = 0
+    allowed_count = 0
+    denied_count = 0
+    drift_count = 0
+    drifts: list[dict[str, Any]] = []
+
+    try:
+        with contextlib.closing(sqlite3.connect(uri, uri=True, timeout=5.0)) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                "SELECT seq, plan_id, tenant_id, canonical_payload, created_at_ms FROM decision_ledger ORDER BY seq ASC"
+            ).fetchall()
+    except sqlite3.Error as exc:
+        return False, [f"[replay-policy] FAIL: read-only ledger query error: {exc}"], {}
+
+    for row in rows:
+        total_rows += 1
+        try:
+            payload = json.loads(str(row["canonical_payload"]))
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(payload, dict):
+            continue
+
+        raw_action = payload.get("action_type")
+        if not isinstance(raw_action, str):
+            continue
+        try:
+            action_type = ActionType(raw_action)
+        except ValueError:
+            continue
+
+        tenant_id = str(row["tenant_id"])
+        principal_role = str(payload.get("principal_role", "analyst"))
+        raw_tenants = payload.get("principal_tenants")
+        if isinstance(raw_tenants, list) and raw_tenants:
+            principal_tenants = tuple(str(t) for t in raw_tenants)
+        else:
+            principal_tenants = (tenant_id,)
+        risk_tier = int(payload.get("risk_tier", 1))
+        hitl_approved = bool(payload.get("hitl_approved", False))
+        expected_hash = payload.get("policy_version_hash")
+        previous_decision = str(payload.get("cedar_decision", "UNKNOWN"))
+
+        decision = evaluator.evaluate(
+            principal_role=principal_role,
+            principal_tenants=principal_tenants,
+            target_tenant_id=tenant_id,
+            action_type=action_type,
+            risk_tier=risk_tier,
+            hitl_approved=hitl_approved,
+            expected_policy_hash=str(expected_hash) if expected_hash is not None else None,
+        )
+        evaluated_rows += 1
+        if decision.allowed:
+            allowed_count += 1
+        else:
+            denied_count += 1
+
+        if previous_decision in {"ALLOW", "DENY"} and previous_decision != decision.decision:
+            drift_count += 1
+            drifts.append(
+                {
+                    "seq": int(row["seq"]),
+                    "plan_id": str(row["plan_id"]),
+                    "tenant_id": tenant_id,
+                    "previous": previous_decision,
+                    "candidate": decision.decision,
+                    "policy_id": decision.policy_id,
+                }
+            )
+
+    summary: dict[str, Any] = {
+        "policy_file": str(policy_file),
+        "policy_version_hash": evaluator.policy_version_hash,
+        "db_path": str(target_db),
+        "read_only_mode": "ro",
+        "total_rows": total_rows,
+        "evaluated_rows": evaluated_rows,
+        "allowed": allowed_count,
+        "denied": denied_count,
+        "drift_count": drift_count,
+        "drifts": drifts,
+    }
+    lines = [
+        f"[replay-policy] policy_hash={evaluator.policy_version_hash[:16]} mode=ro db={target_db}",
+        f"[replay-policy] total={total_rows} evaluated={evaluated_rows} allow={allowed_count} "
+        f"deny={denied_count} drift={drift_count}",
+        "[replay-policy] PASS",
+    ]
+    return True, lines, summary
+
+
 def main(argv: list[str] | None = None) -> int:
     """Console entrypoint for `ad-guard-pilot`."""
     parser = argparse.ArgumentParser(prog="ad-guard-pilot", description="Ad Guard Pilot CLI")
     subparsers = parser.add_subparsers(dest="command")
     subparsers.add_parser("check-env", help="Validate runtime secrets, configuration, and DB schema version.")
+    replay_parser = subparsers.add_parser(
+        "replay-policy",
+        help="Evaluate historical decision_ledger rows read-only (mode=ro) against a Cedar policy file.",
+    )
+    replay_parser.add_argument(
+        "--policy-file",
+        type=Path,
+        default=Path("policies/ad_guard.cedar"),
+        help="Path to candidate .cedar policy file.",
+    )
+    replay_parser.add_argument(
+        "--db-path",
+        type=Path,
+        default=None,
+        help="Path to SQLite decision_ledger DB (defaults to LEDGER_DB_PATH).",
+    )
+    replay_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit machine-readable JSON summary.",
+    )
 
     args = parser.parse_args(argv)
     if args.command == "check-env":
         passed, lines = run_check_env()
         for line in lines:
             print(line)
+        return 0 if passed else 1
+    if args.command == "replay-policy":
+        passed, lines, summary = run_replay_policy(policy_file=args.policy_file, db_path=args.db_path)
+        if args.json and summary:
+            print(json.dumps(summary, sort_keys=True))
+        else:
+            for line in lines:
+                print(line)
         return 0 if passed else 1
 
     parser.print_help()

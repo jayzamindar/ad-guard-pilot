@@ -243,3 +243,22 @@
 4. TDD & Verification Gate: Add unit tests for the replay-policy CLI subcommand and OTel traceparent/observability telemetry, then run: uv run --no-sync python scripts/verify_skeleton.py && uv run --no-sync ruff check src/ tests/ && uv run --no-sync ruff format --check src/ tests/ && uv run --no-sync mypy src/ && uv run --no-sync pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90
 5. Next Handoff Instruction: Update AUDIT_REMEDIATION_LOG.md Sec 3, PROJECT_MAP.md, Enterprise_Blueprint.md, and append the Phase 11 summary + Phase 12 5-part handoff prompt to BUILD_PROMPT.md before emitting it in chat.
 ```
+
+
+---
+
+## Phase 11 Summary (Tasks 11.1–11.8)
+- Fixed cross-platform `mypy` `[unused-ignore]` in `src/ad_guard_pilot/guardrails/engine.py` by removing `# type: ignore[import-not-found]` inside `if sys.platform != "win32":` so `mypy src/` passes cleanly on both Windows and Linux.
+- Authored `docs/MONITORING_AND_OBSERVABILITY.md` covering Infra/Container Health (`2048MB`/`1750MB`, `*.db-wal > 50MB`, `audit_logs/ > 500MB`/30d), API/MCP & `/v1/plans/{plan_id}/resume` telemetry (`p99`, `<0.1%` errors, HTTP `413`/`401`, SSE), AI Governance telemetry, Security & Alert Routing, correlated cross-tier `session_id` & W3C `traceparent` OTel tracing, `POLICY_MODE=ENFORCE|LOG_ONLY`, offline `mode=ro` `replay-policy` CLI, and Gate 5 `SHADOW_MODE=true` validation.
+- Enhanced `src/ad_guard_pilot/observability.py` with `parse_traceparent()`, `build_traceparent()`, and correlated `session_id`, `traceparent`, `agent_id`, `policy_version_hash`, `cedar_decision`, `selected_tools_count`, and `shadow_mode` span/JSONL attributes.
+- Added `ad-guard-pilot replay-policy` (`--policy-file`, `--db-path`, `--json`) in `src/ad_guard_pilot/cli.py` opening SQLite `decision_ledger` strictly read-only (`?mode=ro`).
+- Added unit tests in `tests/test_cli_check_env.py` and `tests/test_observability_and_memory.py`; all checks passed (`verify_skeleton.py`, `ruff`, `mypy`, `pytest` `91.29%` coverage).
+
+### Phase 12 Handoff Prompt (`[DEEP-REASONING TIER]`)
+```text
+1. Role & Phase Scope: Act as Principal AI Systems Architect & Red-Team Lead. Execute Phase 12 (Tasks 12.1–12.5; Enterprise_Blueprint.md line 148) for Ad Guard Pilot (ad-guard-pilot). Recommended Model Tier: [DEEP-REASONING TIER].
+2. Targeted Context Reads: Read ONLY PROJECT_MAP.md, governance/modules/evals_and_observability.md, evals/golden_cases.json, tests/test_golden_evals.py, README.md, and Blueprint_Production_Readiness_Report.md.
+3. Explicit Domain & Security Constraints: Export/inspect schemas, prompts, guardrails, and docs; execute multi-model red-team review + LLM-as-a-Judge 1–5 rubric (Tool Selection Accuracy, Citation Groundedness, Policy Adherence) across evals/golden_cases.json; convert any confirmed adversarial findings into automated regression tests in tests/; verify README.md integrity gate (zero dead links or TBD/Planned stubs) and full cross-doc sync (README.md, CHEATSHEET.md, PROJECT_MAP.md, AUDIT_REMEDIATION_LOG.md Sec 3 Final FinOps Totals, Blueprint_Production_Readiness_Report.md, docs/*.md, modular_prompt.md, BUILD_PROMPT.md) before tagging v1.0.0.
+4. TDD & Verification Gate: Run full verification gate: uv run --no-sync python scripts/verify_skeleton.py && uv run --no-sync ruff check src/ tests/ && uv run --no-sync ruff format --check src/ tests/ && uv run --no-sync mypy src/ && uv run --no-sync pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90
+5. Next Handoff Instruction: Finalize AUDIT_REMEDIATION_LOG.md Sec 3 (Initial Estimate vs. Final Cumulative Tokens & USD Cost), PROJECT_MAP.md, Enterprise_Blueprint.md, and BUILD_PROMPT.md, then commit cleanly and tag v1.0.0.
+```
