@@ -76,6 +76,18 @@ def verify_plan_signature(
     return False, "INVALID_SIGNATURE"
 
 
+def verify_plan_with_rotation(
+    plan: RemediationPlan,
+    *,
+    primary_secret: str,
+    previous_secret: str | None = None,
+    now: datetime | None = None,
+) -> tuple[bool, str | None]:
+    """Verify a signed plan against primary and optional PLAN_SIGNING_SECRET_PREVIOUS."""
+    secrets = (primary_secret, previous_secret) if previous_secret else (primary_secret,)
+    return verify_plan_signature(plan, secrets, now=now)
+
+
 class IdempotencyCache:
     """In-memory TTL-bounded idempotency deduplication cache for signed plans."""
 

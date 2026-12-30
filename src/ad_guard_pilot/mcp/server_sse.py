@@ -155,6 +155,9 @@ def create_sse_app(
             await ledger_store.checkpoint_wal_async("TRUNCATE")
 
     app = FastAPI(title="Ad Guard Pilot MCP/A2A Gateway", version="0.1.0", lifespan=_lifespan)
+    access_logger = logging.getLogger("uvicorn.access")
+    if not any(isinstance(flt, SensitiveQueryParamFilter) for flt in access_logger.filters):
+        access_logger.addFilter(SensitiveQueryParamFilter())
 
     def _authenticate(request: Request) -> PrincipalRecord:
         principal_key = request.headers.get("x-principal-key")
@@ -166,7 +169,7 @@ def create_sse_app(
 
         auth_header = request.headers.get("authorization", "")
         bearer_token = auth_header[7:].strip() if auth_header.lower().startswith("bearer ") else ""
-        presented = bearer_token or request.headers.get("x-api-key", "")
+        presented = bearer_token or request.headers.get("x-api-key", "") or request.query_params.get("apiKey", "")
 
         if settings.allow_shared_mcp_key_fallback and settings.mcp_api_key is not None:
             expected = settings.mcp_api_key.get_secret_value()

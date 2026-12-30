@@ -209,3 +209,20 @@
 4. TDD & Verification Gate: Author tests/test_phase9_hardening.py covering all 22 controls and run: uv run --no-sync python scripts/verify_skeleton.py && uv run --no-sync ruff check src/ tests/ && uv run --no-sync ruff format --check src/ tests/ && uv run --no-sync mypy src/ && uv run --no-sync pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90
 5. Next Handoff Instruction: Update AUDIT_REMEDIATION_LOG.md Sec 3, PROJECT_MAP.md, Enterprise_Blueprint.md, and append the Phase 9 summary + Phase 10 5-part handoff prompt to BUILD_PROMPT.md before emitting it in chat.
 ```
+
+
+---
+
+## Phase 9 Summary (Tasks 9.1–9.22)
+- Hardened `src/ad_guard_pilot/mcp/server_sse.py` to support `?apiKey=` authentication alongside `Bearer` / `X-API-Key` / `X-Principal-Key` and automatically attach `SensitiveQueryParamFilter` to `uvicorn.access`.
+- Added `verify_plan_with_rotation()` in `src/ad_guard_pilot/guardrails/crypto.py` for explicit `PLAN_SIGNING_SECRET_PREVIOUS` dual-key rotation over canonical JSON HMAC-SHA256 payloads.
+- Authored `tests/test_phase9_hardening.py` verifying all 22 Phase 9 security & zero-hallucination controls (SSE 10MB chunk counter, `asyncio.to_thread()`, canonical HMAC + rotation, domain pacing/spend floors, `RLIMIT_DATA`, quarantine on invalid enum / missing rollback, `clean_gemini_schema()` `$ref`/`anyOf`/`ALLOWED_GEMINI_FIELDS`/Protobuf object safety, `<think>` stripping, `current_time >= expires_at`, NFKC, `hmac.compare_digest()` fail-closed auth, `CatalogNotFoundError`, `SensitiveQueryParamFilter`, and WAL ledger hash-chain durability).
+
+### Phase 10 Handoff Prompt (`[BUILDER TIER]`)
+```text
+1. Role & Phase Scope: Act as Principal AI Systems Architect & Lead SRE. Execute Phase 10 (Tasks 10.1–10.3; Enterprise_Blueprint.md lines 146–149) for Ad Guard Pilot (ad-guard-pilot). Recommended Model Tier: [BUILDER TIER].
+2. Targeted Context Reads: Read ONLY PROJECT_MAP.md, governance/modules/packaging_and_release.md, deploy/ad-guard-pilot-deploy.sh, .github/workflows/release-container.yml, and README.md.
+3. Explicit Domain & Security Constraints: Author docs/Cloud_Deployment_Guide.md (IAM, 3-tier secrets/check-env, PLAN_SIGNING_SECRET_PREVIOUS, SBOM/cosign, OIDC, 3-part GitHub UI deploy, v1.0.0 -> v1.0.1 upgrade, 1-click rollback), docs/DAY1_OPERATIONS_RUNBOOK.md (agent_registry.yaml QUARANTINED kill-switch, verify_ledger_chain(), replay-policy ops), and Blueprint_Production_Readiness_Report.md (8 pillars, 100/100 PASS). Enforce the Simultaneous Atomic Doc, Diagram & Motion Studio Sync Guardrail (README.md Mermaid diagrams + project_motion_architecture_demo/architecture_motion_studio.html #view1-domain-config in sync).
+4. TDD & Verification Gate: Run full test suite (< 15s) and verify zero dead links or stubs: uv run --no-sync python scripts/verify_skeleton.py && uv run --no-sync ruff check src/ tests/ && uv run --no-sync ruff format --check src/ tests/ && uv run --no-sync mypy src/ && uv run --no-sync pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90
+5. Next Handoff Instruction: Update AUDIT_REMEDIATION_LOG.md Sec 3, PROJECT_MAP.md, Enterprise_Blueprint.md, and append the Phase 10 summary + Phase 11 5-part handoff prompt to BUILD_PROMPT.md before emitting it in chat.
+```
