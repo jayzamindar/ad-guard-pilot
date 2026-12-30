@@ -11,7 +11,7 @@ from pathlib import Path
 from ad_guard_pilot.config import Settings, get_settings, validate_production_secrets
 
 MIN_SUPPORTED_SCHEMA_VERSION = 1
-EXPECTED_SCHEMA_VERSION = 1
+EXPECTED_SCHEMA_VERSION = 2
 
 
 def run_check_env(settings: Settings | None = None) -> tuple[bool, list[str]]:

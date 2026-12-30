@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 GENESIS_HASH = "0" * 64
 WAL_AUTO_TRUNCATE_BYTES = 50 * 1024 * 1024
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 class PrincipalRecord(BaseModel):
@@ -154,6 +154,140 @@ class LedgerStore:
                         BEGIN
                             SELECT RAISE(ABORT, 'decision_ledger is append-only');
                         END;
+                        """
+                    )
+                    conn.execute("PRAGMA user_version = 1;")
+                if version < 2:
+                    conn.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS rag_chunks (
+                            chunk_id TEXT PRIMARY KEY,
+                            tenant_id TEXT NOT NULL,
+                            doc_id TEXT NOT NULL,
+                            section TEXT NOT NULL,
+                            chunk_hash TEXT NOT NULL,
+                            canonical_text TEXT NOT NULL,
+                            embedding_json TEXT NOT NULL
+                        )
+                        """
+                    )
+                    conn.execute(
+                        """
+                        CREATE VIRTUAL TABLE IF NOT EXISTS rag_chunks_fts USING fts5(
+                            chunk_id UNINDEXED,
+                            tenant_id UNINDEXED,
+                            canonical_text
+                        )
+                        """
+                    )
+                    conn.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS hitl_checkpoints (
+                            checkpoint_id TEXT PRIMARY KEY,
+                            plan_id TEXT NOT NULL,
+                            tenant_id TEXT NOT NULL,
+                            requester_id TEXT NOT NULL,
+                            reviewer_id TEXT,
+                            approval_token_hash TEXT NOT NULL,
+                            checkpoint_signature TEXT NOT NULL,
+                            status TEXT NOT NULL,
+                            revision_count INTEGER NOT NULL DEFAULT 0,
+                            feedback TEXT,
+                            queue_expires_at_ms INTEGER NOT NULL,
+                            token_expires_at_ms INTEGER NOT NULL,
+                            consumed_at_ms INTEGER
+                        )
+                        """
+                    )
+                    conn.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS hitl_audit_events (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            checkpoint_id TEXT NOT NULL,
+                            plan_id TEXT NOT NULL,
+                            actor_id TEXT NOT NULL,
+                            outcome TEXT NOT NULL,
+                            recorded_at_ms INTEGER NOT NULL
+                        )
+                        """
+                    )
+                    conn.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS semantic_cache (
+                            cache_id TEXT PRIMARY KEY,
+                            tenant_id TEXT NOT NULL,
+                            embedding_model_id TEXT NOT NULL,
+                            policy_version_hash TEXT NOT NULL,
+                            prompt_hash TEXT NOT NULL,
+                            sanitized_prompt TEXT NOT NULL,
+                            embedding_json TEXT NOT NULL,
+                            response_json TEXT NOT NULL,
+                            risk_score INTEGER NOT NULL,
+                            created_at_ms INTEGER NOT NULL,
+                            last_accessed_ms INTEGER NOT NULL,
+                            expires_at_ms INTEGER NOT NULL
+                        )
+                        """
+                    )
+                    conn.execute(
+                        """
+                        CREATE INDEX IF NOT EXISTS idx_sem_cache_partition
+                        ON semantic_cache (tenant_id, embedding_model_id, policy_version_hash, expires_at_ms)
+                        """
+                    )
+                    conn.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS pii_token_vault (
+                            tenant_id TEXT NOT NULL,
+                            token TEXT NOT NULL,
+                            raw_value TEXT NOT NULL,
+                            expires_at_ms INTEGER NOT NULL,
+                            PRIMARY KEY (tenant_id, token)
+                        )
+                        """
+                    )
+                    conn.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS saga_transactions (
+                            idempotency_key TEXT PRIMARY KEY,
+                            saga_id TEXT NOT NULL,
+                            step_index INTEGER NOT NULL,
+                            phase TEXT NOT NULL,
+                            tool_name TEXT NOT NULL,
+                            args_json TEXT NOT NULL,
+                            recorded_at_ms INTEGER NOT NULL
+                        )
+                        """
+                    )
+                    conn.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS saga_dead_letters (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            saga_id TEXT NOT NULL,
+                            step_index INTEGER NOT NULL,
+                            compensator_tool TEXT NOT NULL,
+                            error_detail TEXT NOT NULL,
+                            recorded_at_ms INTEGER NOT NULL
+                        )
+                        """
+                    )
+                    conn.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS long_term_memory (
+                            memory_id TEXT PRIMARY KEY,
+                            tenant_id TEXT NOT NULL CHECK(length(trim(tenant_id)) > 0),
+                            user_id TEXT NOT NULL CHECK(length(trim(user_id)) > 0),
+                            agent_id TEXT NOT NULL CHECK(length(trim(agent_id)) > 0),
+                            content_text TEXT NOT NULL,
+                            created_at_ms INTEGER NOT NULL,
+                            expires_at_ms INTEGER NOT NULL
+                        )
+                        """
+                    )
+                    conn.execute(
+                        """
+                        CREATE INDEX IF NOT EXISTS idx_ltm_partition
+                        ON long_term_memory (tenant_id, user_id, agent_id, expires_at_ms)
                         """
                     )
                     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION};")

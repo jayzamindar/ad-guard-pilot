@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+from ad_guard_pilot.rag.memory import (
+    LONG_TERM_MEMORY_TTL_DAYS,
+    MAX_MEMORY_RECALL_TOKENS,
+    MAX_MEMORY_RECALL_TOP_K,
+    MemoryEntry,
+    MemoryService,
+)
 from ad_guard_pilot.rag.retriever import (
     HybridRetriever,
     RetrievedChunk,
@@ -12,7 +19,12 @@ from ad_guard_pilot.rag.retriever import (
 from ad_guard_pilot.rag.semantic_cache import SemanticCacheEntry, TenantSemanticCache
 
 __all__ = [
+    "LONG_TERM_MEMORY_TTL_DAYS",
+    "MAX_MEMORY_RECALL_TOKENS",
+    "MAX_MEMORY_RECALL_TOP_K",
     "HybridRetriever",
+    "MemoryEntry",
+    "MemoryService",
     "RetrievedChunk",
     "SemanticCacheEntry",
     "TenantSemanticCache",

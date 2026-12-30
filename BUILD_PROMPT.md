@@ -151,3 +151,24 @@
 4. **TDD & Verification Gate:** Author `tests/test_observability_and_memory.py` (or expand `tests/test_ledger.py` & `tests/test_reasoner.py`), then run `uv run --no-sync python scripts/verify_skeleton.py && uv run --no-sync ruff check src/ tests/ && uv run --no-sync ruff format --check src/ tests/ && uv run --no-sync mypy src/ && uv run --no-sync pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90`.
 5. **Next Handoff Instruction:** Update `AUDIT_REMEDIATION_LOG.md` Sec 3, `PROJECT_MAP.md`, `Enterprise_Blueprint.md`, and append the Phase 6 summary + Phase 7 5-part handoff prompt to `BUILD_PROMPT.md` before emitting it in chat.
 ```
+
+
+---
+
+## Phase 6: Enterprise Observability, Memory & Persistent Ledger (Completed)
+
+### Completed Summary
+- Implemented thread-safe `AuditMetrics` (`AuditMetricsSnapshot` with strict `Decimal` savings), daily `AuditLogExporter` (`audit-YYYY-MM-DD.jsonl`, `50MB`/file rotation, `30d` retention, `500MB` cap), and `ObservabilityManager` (OpenTelemetry spans/counters + explicit idempotent `.shutdown()` teardown) in `src/ad_guard_pilot/observability.py`.
+- Implemented `(tenant_id, user_id, agent_id)`-partitioned `MemoryService` in `src/ad_guard_pilot/rag/memory.py` (exported from `src/ad_guard_pilot/rag/__init__.py`) with Cedar policy gating, write/recall PII tokenization + prompt-injection scrubbing, NFKC normalization, `<untrusted_telemetry_data>` recall wrapping, `top_k <= 5` (`< 1,500` tokens), `TTL=90d`, `FileLock` + `asyncio.to_thread()` writes, and lock-free MVCC reads.
+- Upgraded `LedgerStore._migrate()` in `src/ad_guard_pilot/ledger/store.py` (`SCHEMA_VERSION = 2`) and `EXPECTED_SCHEMA_VERSION = 2` in `src/ad_guard_pilot/cli.py` to provision `rag_chunks`, `rag_chunks_fts` (FTS5), `hitl_checkpoints`, `hitl_audit_events`, `semantic_cache`, `pii_token_vault`, `saga_transactions`, `saga_dead_letters`, and `long_term_memory` under `PRAGMA user_version`.
+- Authored `tests/test_observability_and_memory.py` and updated `tests/test_ledger.py` (`91.08%` coverage, `verify_skeleton.py`, `ruff`, `mypy`, `pytest` all passing).
+
+### Next-Phase 5-Part Handoff Prompt (Copy-Paste into Phase 7 Session)
+```markdown
+### Fresh-Session Handoff Prompt (Phase 7 Execution)
+1. **Role & Phase Scope:** Act as Principal AI Systems Architect. Execute Phase 7 (Tasks `7.1–7.8`; `Enterprise_Blueprint.md` lines 125–133) for `Ad Guard Pilot` (`ad-guard-pilot`). `Recommended Model Tier:` `[BUILDER TIER]`.
+2. **Targeted Context Reads:** Read ONLY `PROJECT_MAP.md`, `governance/modules/evals_and_observability.md`, `governance/modules/packaging_and_release.md`, `evals/golden_cases.json`, `.github/workflows/ci.yml`, and `tests/test_observability_and_memory.py`.
+3. **Explicit Domain & Security Constraints:** Enforce `>= 90%` pytest coverage, multi-version GitHub Actions CI (Python `3.13` blocking + `3.14` `continue-on-error: true`, `uv lock --check`, `ruff`, `mypy`, `pytest`, `pip-audit`, PEP 639 license check, scoped secret-scan, 40-char SHA-pinned Node 24 actions, OIDC `permissions:`, SBOM/`cosign`), multi-stage non-root `<75MB` `Dockerfile` (`FROM ...@sha256:`, `10001:10001`, `--tmpfs uid=10001,gid=10001`), `docs/MANUAL_TESTING_GUIDE.md` (PowerShell + Bash + `local-demo-key`/`local-demo-secret`), `EVAL-001`–`EVAL-030` `ScriptedAnswerLLM` trajectory + model-grid scorecard (`pass_rate == 1.0`, `trajectory_accuracy == 1.0`), and decoupled retrieval + `N >= 3` variance gates against `evals/baseline_metrics.json`.
+4. **TDD & Verification Gate:** Author `tests/test_golden_evals.py` (and retrieval/variance checks), then run `uv run --no-sync python scripts/verify_skeleton.py && uv run --no-sync ruff check src/ tests/ && uv run --no-sync ruff format --check src/ tests/ && uv run --no-sync mypy src/ && uv run --no-sync pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90`.
+5. **Next Handoff Instruction:** Update `AUDIT_REMEDIATION_LOG.md` Sec 3, `PROJECT_MAP.md`, `Enterprise_Blueprint.md`, and append the Phase 7 summary + Phase 8 5-part handoff prompt to `BUILD_PROMPT.md` before emitting it in chat.
+```

@@ -105,14 +105,14 @@
 - [x] **5.14 Enterprise Connectors, ADK & Model Tiering (`gcp_adk_and_connectors.md`):** Implement read-only/ACL-trimmed adapters (BigQuery, Cloud SQL `pgvector`, GCS, Vertex AI Search, M365/SharePoint), ADK primitives (`LlmAgent`/`SequentialAgent`/`ParallelAgent`/`AgentTool`), & Flash→Pro/Claude escalation.
 
 ### Phase 6: [UNIVERSAL CORE] Enterprise Observability, Memory & Persistent Ledger
-- [ ] **6.1 In-Memory Audit Metrics:** Thread-safe batch/savings/audit counters.
-- [ ] **6.2 JSONL Export & Retention:** Daily `audit-YYYY-MM-DD.jsonl` rotation (`50MB`/file, `30d`, `500MB` cap).
-- [ ] **6.3 SQLite WAL Ledger & Migrations:** `PRAGMA journal_mode=WAL;`, `busy_timeout=5000`, `PRAGMA user_version` migrations, per-op `FileLock` + `asyncio.to_thread()` writes, lock-free MVCC reads, `PASSIVE`/`TRUNCATE` checkpoints.
-- [ ] **6.4 OpenTelemetry Instrumentation:** `src/ad_guard_pilot/observability.py` with explicit `.shutdown()` teardown.
-- [ ] **6.5 Cross-Session `MemoryService`:** `tenant_id` partitioning, write-time PII/injection scrubbing, `<untrusted_telemetry_data>` recall wrapping, `top_k <= 5` (`< 1,500` tokens), `TTL=90d`.
-- [ ] **6.6 FTS5, HITL & Semantic Cache Migrations:** Provision `FTS5`, `hitl_checkpoints`, and `semantic_cache` (`5000` global cap + TTL pruning) under `PRAGMA user_version`.
-- [ ] **6.7 Append-Only `decision_ledger` (`ADV-008`):** `BEFORE UPDATE`/`DELETE` abort triggers, `"0"*64` genesis, `hmac_key_id` key-epoch `verify_ledger_chain()`, `FileLock` + `BEGIN IMMEDIATE` per `tenancy_and_ledger.md`.
-- [ ] **6.8 `(tenant_id, user_id, agent_id)` Memory & `pii_token_vault` (`gateway_topology_and_memory.md`):** Partition `MemoryService` by 3-tuple with Cedar gating, provision TTL-bounded (`<= 3600s`) `pii_token_vault`, and persist `saga_transactions` / `saga_dead_letters`.
+- [x] **6.1 In-Memory Audit Metrics:** Thread-safe batch/savings/audit counters.
+- [x] **6.2 JSONL Export & Retention:** Daily `audit-YYYY-MM-DD.jsonl` rotation (`50MB`/file, `30d`, `500MB` cap).
+- [x] **6.3 SQLite WAL Ledger & Migrations:** `PRAGMA journal_mode=WAL;`, `busy_timeout=5000`, `PRAGMA user_version` migrations, per-op `FileLock` + `asyncio.to_thread()` writes, lock-free MVCC reads, `PASSIVE`/`TRUNCATE` checkpoints.
+- [x] **6.4 OpenTelemetry Instrumentation:** `src/ad_guard_pilot/observability.py` with explicit `.shutdown()` teardown.
+- [x] **6.5 Cross-Session `MemoryService`:** `tenant_id` partitioning, write-time PII/injection scrubbing, `<untrusted_telemetry_data>` recall wrapping, `top_k <= 5` (`< 1,500` tokens), `TTL=90d`.
+- [x] **6.6 FTS5, HITL & Semantic Cache Migrations:** Provision `FTS5`, `hitl_checkpoints`, and `semantic_cache` (`5000` global cap + TTL pruning) under `PRAGMA user_version`.
+- [x] **6.7 Append-Only `decision_ledger` (`ADV-008`):** `BEFORE UPDATE`/`DELETE` abort triggers, `"0"*64` genesis, `hmac_key_id` key-epoch `verify_ledger_chain()`, `FileLock` + `BEGIN IMMEDIATE` per `tenancy_and_ledger.md`.
+- [x] **6.8 `(tenant_id, user_id, agent_id)` Memory & `pii_token_vault` (`gateway_topology_and_memory.md`):** Partition `MemoryService` by 3-tuple with Cedar gating, provision TTL-bounded (`<= 3600s`) `pii_token_vault`, and persist `saga_transactions` / `saga_dead_letters`.
 
 ### Phase 7: [UNIVERSAL CORE] Verification Suite, Golden Evals & Enterprise CI/CD
 - [ ] **7.1 Comprehensive Pytest Suite:** `>= 90%` coverage including FTS5 sanitization, RRF NFKC offsets, HITL atomic CAS + SoD, semantic cache isolation, and `>= 10` parallel-writer `decision_ledger` test.

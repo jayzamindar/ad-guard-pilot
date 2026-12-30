@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from ad_guard_pilot.ledger import GENESIS_HASH, LedgerStore
+from ad_guard_pilot.ledger.store import SCHEMA_VERSION
 
 
 def test_schema_migration_and_wal_mode(tmp_path: Path) -> None:
@@ -20,9 +21,26 @@ def test_schema_migration_and_wal_mode(tmp_path: Path) -> None:
     with contextlib.closing(sqlite3.connect(db_path)) as conn:
         mode = conn.execute("PRAGMA journal_mode;").fetchone()[0]
         version = conn.execute("PRAGMA user_version;").fetchone()[0]
+        tables = {
+            str(r[0]) for r in conn.execute("SELECT name FROM sqlite_master WHERE type IN ('table', 'view')").fetchall()
+        }
 
     assert str(mode).lower() == "wal"
-    assert int(version) == 1
+    assert int(version) == SCHEMA_VERSION
+    expected_tables = {
+        "api_principals",
+        "decision_ledger",
+        "rag_chunks",
+        "rag_chunks_fts",
+        "hitl_checkpoints",
+        "hitl_audit_events",
+        "semantic_cache",
+        "pii_token_vault",
+        "saga_transactions",
+        "saga_dead_letters",
+        "long_term_memory",
+    }
+    assert expected_tables.issubset(tables)
     assert store.has_active_principals() is False
 
 
