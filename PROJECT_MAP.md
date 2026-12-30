@@ -29,11 +29,10 @@
 - `governance/modules/terraform_gitops.md` - Separate WIF Deploy vs. Runtime service accounts, Terraform `plan`-on-PR, `apply`-on-merge, & drift detection.
 - `governance/domains/finops_reference.md` & `governance/domains/accounting_close_reference.md` - Swappable `[DOMAIN REFERENCE]` packs (`finops` & `accounting-close` CloseGuard AI).
 
-## Scaffold Target Layout (`src/ad_guard_pilot/`) & Skills (`skills/`) — Phase 4 Complete
-- `config.py`, `models/` (`actions.py`, `telemetry.py`, `plans.py`, `audit.py`), `guardrails/` (`risk_scorer.py`, `quarantine.py`, `tool_output.py`, `pii_vault.py`, `crypto.py`, `cedar.py`, `hitl.py`, `saga.py`, `engine.py`), `heuristics/` (`engine.py`, `catalog.py`, `rules.py`), `reasoner/` (`client.py`, `openrouter.py`, `prompt_compiler.py`, `schema.py`, `skills.py`, `callbacks.py`), `rag/` (`retriever.py`, `semantic_cache.py`), `ledger/` (`store.py`), `mcp/` (`server_stdio.py`, `server_sse.py`), `observability.py`, `cli.py`.
-- `config/ad_benchmarks.json`, `policies/ad_guard.cedar`, `prompts/modules/` (`system_core.md`, `fallback_parser.md`), & `skills/campaign_pacing/SKILL.md`.
-- `tests/`: `test_schemas.py`, `test_cli_check_env.py`, `test_shadow_and_skeleton.py`, `test_v194_scaffolding.py`, `test_reasoner.py`, `test_heuristics.py`, `test_guardrails.py`.
-- `tests/`: `test_schemas.py`, `test_heuristics.py`, `test_reasoner.py`, `test_mcp.py`, `test_ledger.py`, `test_phase9_hardening.py`, `test_deploy_manifests.py`, `test_shadow_and_skeleton.py`.
+## Scaffold Target Layout (`src/ad_guard_pilot/`) & Skills (`skills/`) — Phase 5 Complete
+- `config.py`, `models/` (`actions.py`, `telemetry.py`, `plans.py`, `audit.py`), `guardrails/` (`risk_scorer.py`, `quarantine.py`, `tool_output.py`, `pii_vault.py`, `crypto.py`, `cedar.py`, `hitl.py`, `saga.py`, `engine.py`), `heuristics/` (`engine.py`, `catalog.py`, `rules.py`), `reasoner/` (`client.py`, `openrouter.py`, `prompt_compiler.py`, `schema.py`, `skills.py`, `callbacks.py`), `rag/` (`retriever.py`, `semantic_cache.py`), `ledger/` (`store.py`), `mcp/` (`server_stdio.py`, `server_sse.py`, `tool_registry.py`), `connectors/` (`adapters.py`, `adk.py`), `observability.py`, `cli.py`.
+- `config/` (`ad_benchmarks.json`, `agent_registry.yaml`), `policies/ad_guard.cedar`, `prompts/modules/` (`system_core.md`, `fallback_parser.md`), & `skills/campaign_pacing/SKILL.md`.
+- `tests/`: `test_schemas.py`, `test_cli_check_env.py`, `test_shadow_and_skeleton.py`, `test_v194_scaffolding.py`, `test_reasoner.py`, `test_heuristics.py`, `test_guardrails.py`, `test_mcp.py`, `test_ledger.py`.
 - `scripts/verify_skeleton.py` - Gate 0B walking-skeleton plumbing validator (`SHADOW_MODE` / `Gate 5` in `config.py`).
 
 ## Governance Triggers & Parity

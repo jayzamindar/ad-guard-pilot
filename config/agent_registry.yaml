@@ -1,0 +1,34 @@
+# Agent Fleet Kill-Switch Registry (Task 5.12 / agentcore_and_policy.md)
+# Status values: ACTIVE | QUARANTINED (fail-closed on unknown or QUARANTINED)
+version: "1.0"
+agents:
+  ad-guard-pilot:
+    status: ACTIVE
+    role: controller
+    max_hop_count: 5
+    allowed_scopes:
+      - "ad:read"
+      - "ad:analyze"
+      - "ad:propose"
+      - "ad:execute"
+  pacing-analyst:
+    status: ACTIVE
+    role: analyst
+    max_hop_count: 3
+    allowed_scopes:
+      - "ad:read"
+      - "ad:analyze"
+  brief-validator:
+    status: ACTIVE
+    role: analyst
+    max_hop_count: 3
+    allowed_scopes:
+      - "ad:read"
+  media-buyer-ops:
+    status: ACTIVE
+    role: operator
+    max_hop_count: 2
+    allowed_scopes:
+      - "ad:read"
+      - "ad:propose"
+      - "ad:execute"

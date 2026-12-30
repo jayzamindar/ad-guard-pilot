@@ -89,20 +89,20 @@
 
 ### Phase 5: [UNIVERSAL CORE] Dual-Transport MCP, Optional A2A & Multi-Principal Tenancy
 *(Detailed specs in `governance/modules/mcp_and_concurrency.md` & `tenancy_and_ledger.md`.)*
-- [ ] **5.1 Standard I/O MCP (`stdio`):** Line-delimited JSON-RPC 2.0, `stderr` logging, UTF-8 byte buffering, 10MB `-32600` cap, `BrokenPipeError`/`EOFError` handling.
-- [ ] **5.2 Authenticated SSE & Graceful Drainage:** `/v1/sse`, `/v1/messages`, `/v1/health` + root aliases, dual-layer 10MB HTTP 413 guard, `asyncio.to_thread()` writes, `SIGTERM`/`SIGINT` bounded `SSE_DRAIN_TIMEOUT_SEC` (`15s`) + `PRAGMA wal_checkpoint(TRUNCATE);`.
-- [ ] **5.3 Constant-Time Auth:** `hmac.compare_digest()`, fail-closed HTTP 401 in production.
-- [ ] **5.4 Access-Log Redaction:** `SensitiveQueryParamFilter` masking `?apiKey=***`.
-- [ ] **5.5 Core MCP Tools & Version Negotiation:** `initialize` `protocolVersion: "2024-11-05"` + domain tools.
-- [ ] **5.6 MCP Prompts Support:** `prompts/list` & `prompts/get` runbooks.
-- [ ] **5.7 MCP Resources Support:** `resources/list` & `resources/read` (`ad://...`, tenant-isolated).
-- [ ] **5.8 Transport Unit Verification:** `tests/test_mcp.py`.
-- [ ] **5.9 Optional A2A Interoperability:** `/.well-known/agent.json` & `/v1/a2a/tasks` with HMAC, 10MB cap, SSRF blocking, `delegation_depth`, & `visited_agents`.
-- [ ] **5.10 Authenticated HITL Resume Endpoint:** `POST /v1/plans/{plan_id}/resume` (`security_and_hitl.md`).
-- [ ] **5.11 DB-Backed Multi-Principal Tenancy (`ADV-007`):** `api_principals` (`X-Principal-Key`, `expires_at_ms`, zero-stale-cache, tenant-scoped `ad://` URIs) per `tenancy_and_ledger.md`.
-- [ ] **5.12 Progressive Tool Disclosure & Agent Kill-Switch Registry (`agentcore_and_policy.md`):** FTS5 + cosine MCP tool-discovery router injecting top `K = 2..3` schemas/turn, plus `config/agent_registry.yaml` (`ACTIVE` | `QUARANTINED` kill-switch) checked fail-closed on ingress/egress.
-- [ ] **5.13 Split `read-gateway` / `ops-gateway`, JIT Creds & `A2ATaskEnvelope` (`gateway_topology_and_memory.md`):** Separate `read-gateway` (`mode=ro`) from `ops-gateway`, broker JIT credentials only after Cedar `ALLOW`, enforce `A2ATaskEnvelope` (`hop_count <= 5`, `parent_trace_id`, `attenuated_scopes`), & per-`(tenant_id, session_id)` token-bucket rate limits.
-- [ ] **5.14 Enterprise Connectors, ADK & Model Tiering (`gcp_adk_and_connectors.md`):** Implement read-only/ACL-trimmed adapters (BigQuery, Cloud SQL `pgvector`, GCS, Vertex AI Search, M365/SharePoint), ADK primitives (`LlmAgent`/`SequentialAgent`/`ParallelAgent`/`AgentTool`), & Flash→Pro/Claude escalation.
+- [x] **5.1 Standard I/O MCP (`stdio`):** Line-delimited JSON-RPC 2.0, `stderr` logging, UTF-8 byte buffering, 10MB `-32600` cap, `BrokenPipeError`/`EOFError` handling.
+- [x] **5.2 Authenticated SSE & Graceful Drainage:** `/v1/sse`, `/v1/messages`, `/v1/health` + root aliases, dual-layer 10MB HTTP 413 guard, `asyncio.to_thread()` writes, `SIGTERM`/`SIGINT` bounded `SSE_DRAIN_TIMEOUT_SEC` (`15s`) + `PRAGMA wal_checkpoint(TRUNCATE);`.
+- [x] **5.3 Constant-Time Auth:** `hmac.compare_digest()`, fail-closed HTTP 401 in production.
+- [x] **5.4 Access-Log Redaction:** `SensitiveQueryParamFilter` masking `?apiKey=***`.
+- [x] **5.5 Core MCP Tools & Version Negotiation:** `initialize` `protocolVersion: "2024-11-05"` + domain tools.
+- [x] **5.6 MCP Prompts Support:** `prompts/list` & `prompts/get` runbooks.
+- [x] **5.7 MCP Resources Support:** `resources/list` & `resources/read` (`ad://...`, tenant-isolated).
+- [x] **5.8 Transport Unit Verification:** `tests/test_mcp.py`.
+- [x] **5.9 Optional A2A Interoperability:** `/.well-known/agent.json` & `/v1/a2a/tasks` with HMAC, 10MB cap, SSRF blocking, `delegation_depth`, & `visited_agents`.
+- [x] **5.10 Authenticated HITL Resume Endpoint:** `POST /v1/plans/{plan_id}/resume` (`security_and_hitl.md`).
+- [x] **5.11 DB-Backed Multi-Principal Tenancy (`ADV-007`):** `api_principals` (`X-Principal-Key`, `expires_at_ms`, zero-stale-cache, tenant-scoped `ad://` URIs) per `tenancy_and_ledger.md`.
+- [x] **5.12 Progressive Tool Disclosure & Agent Kill-Switch Registry (`agentcore_and_policy.md`):** FTS5 + cosine MCP tool-discovery router injecting top `K = 2..3` schemas/turn, plus `config/agent_registry.yaml` (`ACTIVE` | `QUARANTINED` kill-switch) checked fail-closed on ingress/egress.
+- [x] **5.13 Split `read-gateway` / `ops-gateway`, JIT Creds & `A2ATaskEnvelope` (`gateway_topology_and_memory.md`):** Separate `read-gateway` (`mode=ro`) from `ops-gateway`, broker JIT credentials only after Cedar `ALLOW`, enforce `A2ATaskEnvelope` (`hop_count <= 5`, `parent_trace_id`, `attenuated_scopes`), & per-`(tenant_id, session_id)` token-bucket rate limits.
+- [x] **5.14 Enterprise Connectors, ADK & Model Tiering (`gcp_adk_and_connectors.md`):** Implement read-only/ACL-trimmed adapters (BigQuery, Cloud SQL `pgvector`, GCS, Vertex AI Search, M365/SharePoint), ADK primitives (`LlmAgent`/`SequentialAgent`/`ParallelAgent`/`AgentTool`), & Flash→Pro/Claude escalation.
 
 ### Phase 6: [UNIVERSAL CORE] Enterprise Observability, Memory & Persistent Ledger
 - [ ] **6.1 In-Memory Audit Metrics:** Thread-safe batch/savings/audit counters.

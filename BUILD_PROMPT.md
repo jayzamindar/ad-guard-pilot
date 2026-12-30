@@ -128,3 +128,26 @@
 4. **TDD & Verification Gate:** Author `tests/test_mcp.py` and `tests/test_ledger.py`, then run `uv run --no-sync python scripts/verify_skeleton.py && uv run --no-sync ruff check src/ tests/ && uv run --no-sync ruff format --check src/ tests/ && uv run --no-sync mypy src/ && uv run --no-sync pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90`.
 5. **Next Handoff Instruction:** Update `AUDIT_REMEDIATION_LOG.md` Sec 3, `PROJECT_MAP.md`, `Enterprise_Blueprint.md`, and append the Phase 5 summary + Phase 6 5-part handoff prompt to `BUILD_PROMPT.md` before emitting it in chat.
 ```
+
+
+---
+
+## Phase 5: Dual-Transport MCP, Optional A2A, Tenancy & Connectors (Completed)
+
+### Completed Summary
+- Fixed `.pre-commit-config.yaml` YAML colon-quoting syntax error (`entry: >-`) and verified 3 hooks parse cleanly.
+- Implemented `LedgerStore` in `src/ad_guard_pilot/ledger/store.py` with SQLite WAL mode, `PRAGMA user_version=1` migrations, `api_principals` (`X-Principal-Key`, SHA-256 + `hmac.compare_digest()`, immediate revocation/expiry, non-empty `tenant_id`), append-only `decision_ledger` (`BEFORE UPDATE`/`DELETE` abort triggers, `"0"*64` genesis, key-epoch `hmac_key_id`), per-op `FileLock` + `BEGIN IMMEDIATE` writes, lock-free MVCC reads, and `wal_checkpoint(TRUNCATE)`.
+- Implemented `ProgressiveToolRouter` (`K=2..3`), `AgentRegistry` (`config/agent_registry.yaml` `ACTIVE`/`QUARANTINED` kill-switch), split `read-gateway`/`ops-gateway` enforcement, `JITCredentialBroker`, and `TokenBucketRateLimiter` in `src/ad_guard_pilot/mcp/tool_registry.py`.
+- Implemented `serve_stdio` & `MCPDispatcher` (`src/ad_guard_pilot/mcp/server_stdio.py`) and FastAPI `create_sse_app` (`src/ad_guard_pilot/mcp/server_sse.py`) with `/v1/sse`, `/v1/messages`, `/v1/health`, `/v1/ready` + root aliases, 10MB HTTP 413 / `-32600` caps, `SensitiveQueryParamFilter`, `/.well-known/agent.json`, `/v1/a2a/tasks` (HMAC, SSRF, `hop_count <= 5`, `visited_agents`, `attenuated_scopes`), and `POST /v1/plans/{plan_id}/resume`.
+- Implemented Protocol-backed `ConnectorAdapter`s (BigQuery, Cloud SQL `pgvector`, GCS, Vertex AI Search, M365/SharePoint) with Horizon Media offline fixtures (`spectrum`, `sharkninja`, `tropical_smoothie_cafe`) + strict `entitled_client_ids` ACL filtering, ADK primitives, and `ModelTierRouter` in `src/ad_guard_pilot/connectors/`.
+- Authored `tests/test_ledger.py` and `tests/test_mcp.py` (`90.62%` coverage, `ruff`, `mypy`, `verify_skeleton.py` all passing).
+
+### Next-Phase 5-Part Handoff Prompt (Copy-Paste into Phase 6 Session)
+```markdown
+### Fresh-Session Handoff Prompt (Phase 6 Execution)
+1. **Role & Phase Scope:** Act as Principal AI Systems Architect. Execute Phase 6 (Tasks `6.1–6.8`; `Enterprise_Blueprint.md` lines 115–123) for `Ad Guard Pilot` (`ad-guard-pilot`). `Recommended Model Tier:` `[BUILDER TIER]`.
+2. **Targeted Context Reads:** Read ONLY `PROJECT_MAP.md`, `governance/modules/rag_and_memory.md`, `governance/modules/tenancy_and_ledger.md`, `governance/modules/gateway_topology_and_memory.md`, `governance/modules/evals_and_observability.md`, `src/ad_guard_pilot/observability.py`, `src/ad_guard_pilot/ledger/store.py`, and `src/ad_guard_pilot/rag/`.
+3. **Explicit Domain & Security Constraints:** Implement thread-safe audit metrics, daily `audit-YYYY-MM-DD.jsonl` rotation (`50MB`/file, `30d`, `500MB` cap), OpenTelemetry `.shutdown()` teardown, `(tenant_id, user_id, agent_id)` `MemoryService` with Cedar gating, write/recall PII/injection scrubbing, `<untrusted_telemetry_data>` recall wrapping, `top_k <= 5` (`< 1,500` tokens), `TTL=90d`, `PRAGMA user_version` migrations for `FTS5`/`hitl_checkpoints`/`semantic_cache`/`pii_token_vault` (`<= 3600s` TTL)/`saga_transactions`/`saga_dead_letters`, and `>= 10` parallel-writer `decision_ledger` verification.
+4. **TDD & Verification Gate:** Author `tests/test_observability_and_memory.py` (or expand `tests/test_ledger.py` & `tests/test_reasoner.py`), then run `uv run --no-sync python scripts/verify_skeleton.py && uv run --no-sync ruff check src/ tests/ && uv run --no-sync ruff format --check src/ tests/ && uv run --no-sync mypy src/ && uv run --no-sync pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90`.
+5. **Next Handoff Instruction:** Update `AUDIT_REMEDIATION_LOG.md` Sec 3, `PROJECT_MAP.md`, `Enterprise_Blueprint.md`, and append the Phase 6 summary + Phase 7 5-part handoff prompt to `BUILD_PROMPT.md` before emitting it in chat.
+```
