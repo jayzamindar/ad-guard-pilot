@@ -1,0 +1,46 @@
+services:
+  ad-guard-pilot:
+    image: ${AD_GUARD_PILOT_IMAGE:-ghcr.io/ad-guard-pilot/ad-guard-pilot}@${AD_GUARD_PILOT_DIGEST:-sha256:0000000000000000000000000000000000000000000000000000000000000000}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ad-guard-pilot
+    user: "10001:10001"
+    read_only: true
+    mem_limit: 2048m
+    memswap_limit: 2048m
+    stop_grace_period: 30s
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,uid=10001,gid=10001
+      - /app/audit_logs:rw,nosuid,size=64m,uid=10001,gid=10001
+    volumes:
+      - ad_guard_data:/app/data
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      POLICY_MODE: ${POLICY_MODE:-ENFORCE}
+      SHADOW_MODE: ${SHADOW_MODE:-false}
+      PORT: "8080"
+      SSE_DRAIN_TIMEOUT_SEC: "15"
+      MCP_API_KEY: ${MCP_API_KEY:?MCP_API_KEY must be set}
+      PLAN_SIGNING_SECRET: ${PLAN_SIGNING_SECRET:?PLAN_SIGNING_SECRET must be set}
+      PLAN_SIGNING_SECRET_PREVIOUS: ${PLAN_SIGNING_SECRET_PREVIOUS:-}
+      AD_GUARD_PILOT_WEBHOOK_SECRET: ${AD_GUARD_PILOT_WEBHOOK_SECRET:?AD_GUARD_PILOT_WEBHOOK_SECRET must be set}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL_NAME: ${GEMINI_MODEL_NAME:-gemini-3.8-flash-high}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/v1/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  ad_guard_data:
+    driver: local

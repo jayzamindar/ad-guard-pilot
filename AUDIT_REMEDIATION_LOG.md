@@ -48,9 +48,9 @@ This document serves as the standardized, permanent audit and remediation ledger
 | Phase 5 | Builder Tier | 45,000 | 15,000 | ~44,000 | `$0.30 / $2.50` | $0.05 | $0.05 | `[Est. chars//4]` |
 | Phase 6 | Builder Tier | 35,000 | 10,000 | ~31,000 | `$0.30 / $2.50` | $0.04 | $0.03 | `[Est. chars//4]` |
 | Phase 7 | Builder Tier | 45,000 | 15,000 | ~42,000 | `$0.30 / $2.50` | $0.05 | $0.04 | `[Est. chars//4]` |
-| Phase 8 | _Pending Phase -1_ | 0 | 0 | — | — | $0.00 | — | `[Pending]` |
+| Phase 8 | Builder Tier | 35,000 | 12,000 | ~38,000 | `$0.30 / $2.50` | $0.04 | $0.04 | `[Est. chars//4]` |
 | Phase 9 | _Pending Phase -1_ | 0 | 0 | — | — | $0.00 | — | `[Pending]` |
 | Phase 10 | _Pending Phase -1_ | 0 | 0 | — | — | $0.00 | — | `[Pending]` |
 | Phase 11 | _Pending Phase -1_ | 0 | 0 | — | — | $0.00 | — | `[Pending]` |
 | Phase 12 | _Pending Phase -1_ | 0 | 0 | — | — | $0.00 | — | `[Pending]` |
-| **Cumulative Total** | **All Phases** | **365,000** | **118,000** | **~350,000** | **—** | **$0.41** | **$0.38** | **Initial Est. vs. Final Actual** |
+| **Cumulative Total** | **All Phases** | **400,000** | **130,000** | **~388,000** | **—** | **$0.45** | **$0.42** | **Initial Est. vs. Final Actual** |

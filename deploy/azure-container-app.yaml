@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: ContainerApp
+location: eastus
+name: ad-guard-pilot
+identity:
+  type: SystemAssigned
+properties:
+  configuration:
+    activeRevisionsMode: Single
+    ingress:
+      external: false
+      targetPort: 8080
+      transport: http
+    secrets:
+      - name: mcp-api-key
+        keyVaultUrl: https://ad-guard-pilot-kv.vault.azure.net/secrets/MCP-API-KEY
+        identity: system
+      - name: plan-signing-secret
+        keyVaultUrl: https://ad-guard-pilot-kv.vault.azure.net/secrets/PLAN-SIGNING-SECRET
+        identity: system
+      - name: webhook-secret
+        keyVaultUrl: https://ad-guard-pilot-kv.vault.azure.net/secrets/AD-GUARD-PILOT-WEBHOOK-SECRET
+        identity: system
+  template:
+    terminationGracePeriodSeconds: 30
+    scale:
+      minReplicas: 1
+      maxReplicas: 1
+    containers:
+      - name: ad-guard-pilot
+        image: adguardpilotacr.azurecr.io/ad-guard-pilot@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        resources:
+          cpu: 1.0
+          memory: 2Gi
+        env:
+          - name: ENVIRONMENT
+            value: production
+          - name: POLICY_MODE
+            value: ENFORCE
+          - name: SHADOW_MODE
+            value: "false"
+          - name: PORT
+            value: "8080"
+          - name: SSE_DRAIN_TIMEOUT_SEC
+            value: "15"
+          - name: CONTAINER_UID
+            value: "10001"
+          - name: CONTAINER_GID
+            value: "10001"
+          - name: MCP_API_KEY
+            secretRef: mcp-api-key
+          - name: PLAN_SIGNING_SECRET
+            secretRef: plan-signing-secret
+          - name: AD_GUARD_PILOT_WEBHOOK_SECRET
+            secretRef: webhook-secret
+        probes:
+          - type: Liveness
+            httpGet:
+              path: /v1/health
+              port: 8080
+            periodSeconds: 30
+            timeoutSeconds: 5
+          - type: Readiness
+            httpGet:
+              path: /v1/ready
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 3

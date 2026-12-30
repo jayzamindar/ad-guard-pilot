@@ -45,7 +45,7 @@ jobs:
 
       - name: Install project and dev dependencies
         shell: bash
-        run: uv sync --frozen --dev
+        run: uv sync --frozen --extra dev
 
       - name: Lint, format, and typecheck
         shell: bash

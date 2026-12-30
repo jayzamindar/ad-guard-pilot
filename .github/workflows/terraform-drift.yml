@@ -17,12 +17,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+
+      - name: Authenticate via GCP WIF OIDC (when configured)
+        if: vars.GCP_WIF_PROVIDER != '' && vars.GCP_DEPLOY_SA_EMAIL != ''
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA_EMAIL }}
+
       - name: Check Terraform drift (-detailed-exitcode)
         shell: bash
         run: |
-          if [ -d "infra" ] && command -v terraform >/dev/null 2>&1; then
+          set -euo pipefail
+          if [[ -n "${{ vars.GCP_WIF_PROVIDER }}" ]]; then
             terraform -chdir=infra init -input=false
             terraform -chdir=infra plan -detailed-exitcode -no-color -input=false
           else
-            echo "No infra/ Terraform root or terraform CLI configured yet; skipping drift check."
+            terraform -chdir=infra init -backend=false
+            terraform -chdir=infra validate
+            echo "WIF vars not set; validated infra configuration."
           fi

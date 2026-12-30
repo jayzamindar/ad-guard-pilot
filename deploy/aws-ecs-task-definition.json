@@ -1,0 +1,73 @@
+{
+  "family": "ad-guard-pilot",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "1024",
+  "memory": "2048",
+  "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/ad-guard-pilot-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::ACCOUNT_ID:role/ad-guard-pilot-runtime-role",
+  "containerDefinitions": [
+    {
+      "name": "ad-guard-pilot",
+      "image": "ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/ad-guard-pilot@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "essential": true,
+      "user": "10001:10001",
+      "readonlyRootFilesystem": true,
+      "stopTimeout": 30,
+      "linuxParameters": {
+        "capabilities": {
+          "drop": ["ALL"]
+        },
+        "initProcessEnabled": true
+      },
+      "portMappings": [
+        {
+          "containerPort": 8080,
+          "hostPort": 8080,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "ENVIRONMENT", "value": "production" },
+        { "name": "POLICY_MODE", "value": "ENFORCE" },
+        { "name": "SHADOW_MODE", "value": "false" },
+        { "name": "PORT", "value": "8080" },
+        { "name": "SSE_DRAIN_TIMEOUT_SEC", "value": "15" }
+      ],
+      "secrets": [
+        {
+          "name": "MCP_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:ad-guard-pilot/MCP_API_KEY"
+        },
+        {
+          "name": "PLAN_SIGNING_SECRET",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:ad-guard-pilot/PLAN_SIGNING_SECRET"
+        },
+        {
+          "name": "AD_GUARD_PILOT_WEBHOOK_SECRET",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:ad-guard-pilot/AD_GUARD_PILOT_WEBHOOK_SECRET"
+        }
+      ],
+      "mountPoints": [
+        { "sourceVolume": "tmp-ephemeral", "containerPath": "/tmp", "readOnly": false },
+        { "sourceVolume": "data-ephemeral", "containerPath": "/app/data", "readOnly": false },
+        { "sourceVolume": "audit-ephemeral", "containerPath": "/app/audit_logs", "readOnly": false }
+      ],
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/v1/health', timeout=3)\""
+        ],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 15
+      }
+    }
+  ],
+  "volumes": [
+    { "name": "tmp-ephemeral" },
+    { "name": "data-ephemeral" },
+    { "name": "audit-ephemeral" }
+  ]
+}

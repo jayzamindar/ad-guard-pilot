@@ -1,0 +1,103 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ad-guard-pilot
+  labels:
+    app: ad-guard-pilot
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ad-guard-pilot
+  template:
+    metadata:
+      labels:
+        app: ad-guard-pilot
+    spec:
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ad-guard-pilot
+          image: ghcr.io/ad-guard-pilot/ad-guard-pilot@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+            limits:
+              cpu: "2000m"
+              memory: "2048Mi"
+          env:
+            - name: ENVIRONMENT
+              value: production
+            - name: POLICY_MODE
+              value: ENFORCE
+            - name: SHADOW_MODE
+              value: "false"
+            - name: PORT
+              value: "8080"
+            - name: SSE_DRAIN_TIMEOUT_SEC
+              value: "15"
+            - name: MCP_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ad-guard-pilot-secrets
+                  key: MCP_API_KEY
+            - name: PLAN_SIGNING_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: ad-guard-pilot-secrets
+                  key: PLAN_SIGNING_SECRET
+            - name: AD_GUARD_PILOT_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: ad-guard-pilot-secrets
+                  key: AD_GUARD_PILOT_WEBHOOK_SECRET
+          volumeMounts:
+            - name: tmp-dir
+              mountPath: /tmp
+            - name: data-dir
+              mountPath: /app/data
+            - name: audit-dir
+              mountPath: /app/audit_logs
+          livenessProbe:
+            httpGet:
+              path: /v1/health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /v1/ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+      volumes:
+        - name: tmp-dir
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: data-dir
+          emptyDir:
+            sizeLimit: 512Mi
+        - name: audit-dir
+          emptyDir:
+            sizeLimit: 256Mi

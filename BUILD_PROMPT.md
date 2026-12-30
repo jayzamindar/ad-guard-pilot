@@ -190,3 +190,22 @@
 4. TDD & Verification Gate: Author tests/test_deploy_manifests.py validating all 4 Packaging Guardrails and packaging_and_release.md Sec 1–6, then run: uv run --no-sync python scripts/verify_skeleton.py && uv run --no-sync ruff check src/ tests/ && uv run --no-sync ruff format --check src/ tests/ && uv run --no-sync mypy src/ && uv run --no-sync pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90
 5. Next Handoff Instruction: Update AUDIT_REMEDIATION_LOG.md Sec 3, PROJECT_MAP.md, Enterprise_Blueprint.md, and append the Phase 8 summary + Phase 9 5-part handoff prompt to BUILD_PROMPT.md before emitting it in chat.
 ```
+
+
+---
+
+## Phase 8 Summary (Tasks 8.1–8.5)
+- Fixed `.github/workflows/ci.yml` exit code 2 on `ubuntu-latest` and `windows-latest` by replacing `uv sync --frozen --dev` with `uv sync --frozen --extra dev` (matching `[project.optional-dependencies].dev` in `pyproject.toml`).
+- Authored multi-cloud production deployment manifests: `docker-compose.prod.yml` (`mem_limit: 2048m`, `10001:10001`, `stop_grace_period: 30s`, `tmpfs` with `uid=10001,gid=10001`), `deploy/ad-guard-pilot-deploy.sh` (`--rollback --tag <v*>`, semver validation, `cosign` OIDC verify, `/v1/health` probe), `deploy/aws-ecs-task-definition.json`, `deploy/azure-container-app.yaml`, `deploy/gcp-cloud-run.yaml`, and `deploy/k8s-deployment.yaml` (`Recreate`, `runAsUser: 10001`).
+- Authored `.github/workflows/release-container.yml` (40-char SHA-pinned Node 24 actions, `sbom.spdx.json` + `cosign` OIDC attestation, `/v1/health` non-root smoke probe, and 1-click semver `rollback` job).
+- Authored `infra/` (`main.tf`, `variables.tf`, `outputs.tf`) enforcing separate WIF OIDC Deploy SA (`sa-deploy-<env>`) vs. least-privilege Runtime SA (`sa-runtime-<env>`) and updated `.github/workflows/terraform-{plan,apply,drift}.yml`, plus `docs/SERVERLESS_BLUEPRINT.md` and `docs/EPHEMERAL_LEDGER_ARCHITECTURE.md`.
+- Authored `tests/test_deploy_manifests.py` validating all 4 Packaging Guardrails, Terraform GitOps SA isolation, and `packaging_and_release.md` Sec 1–6.
+
+### Phase 9 Handoff Prompt (`[DEEP-REASONING TIER]`)
+```text
+1. Role & Phase Scope: Act as Principal AI Systems Architect. Execute Phase 9 (Tasks 9.1–9.22; Enterprise_Blueprint.md lines 142–144) for Ad Guard Pilot (ad-guard-pilot). Recommended Model Tier: [DEEP-REASONING TIER].
+2. Targeted Context Reads: Read ONLY PROJECT_MAP.md, governance/modules/security_and_hitl.md, governance/modules/evals_and_observability.md, src/ad_guard_pilot/guardrails/crypto.py, src/ad_guard_pilot/guardrails/engine.py, src/ad_guard_pilot/mcp/server_sse.py, and src/ad_guard_pilot/reasoner/schema.py.
+3. Explicit Domain & Security Constraints: Harden and verify all 22 enterprise security & zero-hallucination controls (SSE auth + 10MB chunk counter + asyncio.to_thread(), canonical JSON HMAC signing + PLAN_SIGNING_SECRET_PREVIOUS, domain pacing/spend/ROAS floors, quarantine on missing rollback/invalid enum, responseSchema OpenAPI 3.0 anyOf collapse + ALLOWED_GEMINI_FIELDS sanitizer, <think> block stripping, SensitiveQueryParamFilter (?apiKey=***), anti-replay TTL current_time >= expires_at, NFKC normalization, hmac.compare_digest() fail-closed auth, and CatalogNotFoundError).
+4. TDD & Verification Gate: Author tests/test_phase9_hardening.py covering all 22 controls and run: uv run --no-sync python scripts/verify_skeleton.py && uv run --no-sync ruff check src/ tests/ && uv run --no-sync ruff format --check src/ tests/ && uv run --no-sync mypy src/ && uv run --no-sync pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90
+5. Next Handoff Instruction: Update AUDIT_REMEDIATION_LOG.md Sec 3, PROJECT_MAP.md, Enterprise_Blueprint.md, and append the Phase 9 summary + Phase 10 5-part handoff prompt to BUILD_PROMPT.md before emitting it in chat.
+```

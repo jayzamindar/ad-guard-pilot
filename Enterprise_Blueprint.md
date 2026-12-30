@@ -126,10 +126,10 @@
 
 ### Phase 8: [DEPLOYMENT PROFILE] Turnkey Standard Enterprise Cloud (AWS / Azure / Kubernetes) Production Deployment
 *(Detailed rules in `governance/modules/packaging_and_release.md` Sections 1–6.)*
-- [ ] **8.1 Multi-Cloud, K8s & Release Pipeline:** Author `deploy/ad-guard-pilot-deploy.sh` (`--rollback --tag <v*>`), `docker-compose.prod.yml` (`mem_limit: 2048m`, `uid=10001,gid=10001`, `stop_grace_period`), `deploy/aws-ecs-task-definition.json`, `deploy/azure-container-app.yaml`, `deploy/gcp-cloud-run.yaml`, `deploy/k8s-deployment.yaml` (`Recreate`, `runAsUser: 10001`), and `.github/workflows/release-container.yml` (`deploy`/`rollback`, `rollback_tag`, `target_cloud`, `/v1/health` probe, `sbom.spdx.json` + `cosign` OIDC).
-- [ ] **8.2 Serverless Container Blueprint** & **8.3 Ephemeral Ledger Architecture Guide**.
-- [ ] **8.4 Turnkey Deployment Verification:** `tests/test_deploy_manifests.py` validating all 4 Packaging Guardrails + `packaging_and_release.md` Sec 1–6, Docker Compose persistence + `/v1/health` probe, and deploy/rollback script simulation.
-- [ ] **8.5 Terraform GitOps, WIF SA Isolation & Vertex Agent Engine (`terraform_gitops.md`):** Enforce separate Deploy vs. Runtime service accounts via WIF, `.github/workflows/terraform-*.yml` (`plan`-on-PR, `apply`-on-merge, drift detection), & `deploy/vertex-agent-engine.yaml` parity.
+- [x] **8.1 Multi-Cloud, K8s & Release Pipeline:** Author `deploy/ad-guard-pilot-deploy.sh` (`--rollback --tag <v*>`), `docker-compose.prod.yml` (`mem_limit: 2048m`, `uid=10001,gid=10001`, `stop_grace_period`), `deploy/aws-ecs-task-definition.json`, `deploy/azure-container-app.yaml`, `deploy/gcp-cloud-run.yaml`, `deploy/k8s-deployment.yaml` (`Recreate`, `runAsUser: 10001`), and `.github/workflows/release-container.yml` (`deploy`/`rollback`, `rollback_tag`, `target_cloud`, `/v1/health` probe, `sbom.spdx.json` + `cosign` OIDC).
+- [x] **8.2 Serverless Container Blueprint** & **8.3 Ephemeral Ledger Architecture Guide**.
+- [x] **8.4 Turnkey Deployment Verification:** `tests/test_deploy_manifests.py` validating all 4 Packaging Guardrails + `packaging_and_release.md` Sec 1–6, Docker Compose persistence + `/v1/health` probe, and deploy/rollback script simulation.
+- [x] **8.5 Terraform GitOps, WIF SA Isolation & Vertex Agent Engine (`terraform_gitops.md`):** Enforce separate Deploy vs. Runtime service accounts via WIF, `.github/workflows/terraform-*.yml` (`plan`-on-PR, `apply`-on-merge, drift detection), & `deploy/vertex-agent-engine.yaml` parity.
 
 ### Phase 9: [HARDENING] 22 Enterprise Security & Zero-Hallucination Controls
 *(Specs in `governance/modules/security_and_hitl.md`, `evals_and_observability.md`, & active domain pack.)*
