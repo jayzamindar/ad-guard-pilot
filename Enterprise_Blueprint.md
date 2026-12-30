@@ -115,14 +115,14 @@
 - [x] **6.8 `(tenant_id, user_id, agent_id)` Memory & `pii_token_vault` (`gateway_topology_and_memory.md`):** Partition `MemoryService` by 3-tuple with Cedar gating, provision TTL-bounded (`<= 3600s`) `pii_token_vault`, and persist `saga_transactions` / `saga_dead_letters`.
 
 ### Phase 7: [UNIVERSAL CORE] Verification Suite, Golden Evals & Enterprise CI/CD
-- [ ] **7.1 Comprehensive Pytest Suite:** `>= 90%` coverage including FTS5 sanitization, RRF NFKC offsets, HITL atomic CAS + SoD, semantic cache isolation, and `>= 10` parallel-writer `decision_ledger` test.
-- [ ] **7.2 Multi-Version GitHub Actions CI:** Python `3.13` blocking + `3.14` `continue-on-error: true`, `uv lock --check`, `ruff`, `mypy`, `pytest` (incl. `test_deploy_manifests.py`), `pip-audit`, PEP 639 license check, scoped secret-scan, 40-char SHA-pinned Node 24 actions, OIDC `permissions:`, SBOM/`cosign` (`packaging_and_release.md`), and green `gh run list`.
-- [ ] **7.3 Code Coverage Gate:** `pytest --cov=src/ad_guard_pilot --cov-fail-under=90`.
-- [ ] **7.4 Multi-Stage Non-Root Docker:** `< 75MB` image, `FROM ...@sha256:`, CIS `10001:10001`, `read_only: true`, `cap_drop: ["ALL"]`, `no-new-privileges:true`, `--tmpfs ...uid=10001,gid=10001`.
-- [ ] **7.5 Container Build & Smoke Probe:** Build `ad-guard-pilot:latest` and verify live `/health` HTTP 200.
-- [ ] **7.6 Manual Testing Guide (`docs/MANUAL_TESTING_GUIDE.md`):** PowerShell + Bash commands, concrete JSON payloads, CI-safe `local-demo-key`/`local-demo-secret` (32-char marked synthetic for prod probes).
-- [ ] **7.7 Deterministic Golden Evaluation Gate (`evals/golden_cases.json`):** `EVAL-001`–`EVAL-030` via `ScriptedAnswerLLM` trajectory assertions + parallel model-grid scorecard export (`pass_rate`, `trajectory_accuracy`, `p95_latency_ms`, `token_cost_usd`); fail CI if `pass_rate < 1.0` or `trajectory_accuracy < 1.0`.
-- [ ] **7.8 Decoupled Retrieval & `N >= 3` Variance Gates (`evals_and_observability.md`):** Enforce independent retrieval metrics (`Recall@K`, `MRR`, `ACL_LEAKAGE_RATE == 0.0`) and `N >= 3` repeated-trial non-determinism variance checks against `evals/baseline_metrics.json`.
+- [x] **7.1 Comprehensive Pytest Suite:** `>= 90%` coverage including FTS5 sanitization, RRF NFKC offsets, HITL atomic CAS + SoD, semantic cache isolation, and `>= 10` parallel-writer `decision_ledger` test.
+- [x] **7.2 Multi-Version GitHub Actions CI:** Python `3.13` blocking + `3.14` `continue-on-error: true`, `uv lock --check`, `ruff`, `mypy`, `pytest` (incl. `test_deploy_manifests.py`), `pip-audit`, PEP 639 license check, scoped secret-scan, 40-char SHA-pinned Node 24 actions, OIDC `permissions:`, SBOM/`cosign` (`packaging_and_release.md`), and green `gh run list`.
+- [x] **7.3 Code Coverage Gate:** `pytest --cov=src/ad_guard_pilot --cov-fail-under=90`.
+- [x] **7.4 Multi-Stage Non-Root Docker:** `< 75MB` image, `FROM ...@sha256:`, CIS `10001:10001`, `read_only: true`, `cap_drop: ["ALL"]`, `no-new-privileges:true`, `--tmpfs ...uid=10001,gid=10001`.
+- [x] **7.5 Container Build & Smoke Probe:** Build `ad-guard-pilot:latest` and verify live `/health` HTTP 200.
+- [x] **7.6 Manual Testing Guide (`docs/MANUAL_TESTING_GUIDE.md`):** PowerShell + Bash commands, concrete JSON payloads, CI-safe `local-demo-key`/`local-demo-secret` (32-char marked synthetic for prod probes).
+- [x] **7.7 Deterministic Golden Evaluation Gate (`evals/golden_cases.json`):** `EVAL-001`–`EVAL-030` via `ScriptedAnswerLLM` trajectory assertions + parallel model-grid scorecard export (`pass_rate`, `trajectory_accuracy`, `p95_latency_ms`, `token_cost_usd`); fail CI if `pass_rate < 1.0` or `trajectory_accuracy < 1.0`.
+- [x] **7.8 Decoupled Retrieval & `N >= 3` Variance Gates (`evals_and_observability.md`):** Enforce independent retrieval metrics (`Recall@K`, `MRR`, `ACL_LEAKAGE_RATE == 0.0`) and `N >= 3` repeated-trial non-determinism variance checks against `evals/baseline_metrics.json`.
 
 ### Phase 8: [DEPLOYMENT PROFILE] Turnkey Standard Enterprise Cloud (AWS / Azure / Kubernetes) Production Deployment
 *(Detailed rules in `governance/modules/packaging_and_release.md` Sections 1–6.)*

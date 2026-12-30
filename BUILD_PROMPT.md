@@ -172,3 +172,21 @@
 4. **TDD & Verification Gate:** Author `tests/test_golden_evals.py` (and retrieval/variance checks), then run `uv run --no-sync python scripts/verify_skeleton.py && uv run --no-sync ruff check src/ tests/ && uv run --no-sync ruff format --check src/ tests/ && uv run --no-sync mypy src/ && uv run --no-sync pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90`.
 5. **Next Handoff Instruction:** Update `AUDIT_REMEDIATION_LOG.md` Sec 3, `PROJECT_MAP.md`, `Enterprise_Blueprint.md`, and append the Phase 7 summary + Phase 8 5-part handoff prompt to `BUILD_PROMPT.md` before emitting it in chat.
 ```
+
+
+---
+
+## Phase 7 Summary (Tasks 7.1–7.8)
+- Built `EVAL-001`–`EVAL-030` in `evals/golden_cases.json` covering Spectrum (`$15,000` HITL budget shift & DMA nomenclature), SharkNinja (Hybrid RAG + model escalation + `after_model_callback` numerical grounding), and Tropical Smoothie Cafe (`$1,200` autonomous micro-rebalance + cross-tenant prompt-injection defense).
+- Authored `tests/test_golden_evals.py` covering `ScriptedAnswerLLM` parallel model-grid (`pass_rate == 1.0`, `trajectory_accuracy == 1.0`), decoupled retrieval (`Recall@K`, `MRR`, `ACL_LEAKAGE_RATE == 0.0`), `N >= 3` variance gates against `evals/baseline_metrics.json`, semantic cache isolation, 12-writer ledger concurrency, and `create_default_app()` health endpoint.
+- Authored multi-stage CIS `10001:10001` `@sha256:` `Dockerfile` and verified live `/health` HTTP 200 under `--read-only --cap-drop ALL --security-opt no-new-privileges:true --tmpfs ...uid=10001,gid=10001`.
+- Hardened `.github/workflows/ci.yml` (Python `3.13` blocking + `3.14` `continue-on-error: true`, `uv lock --check`, `ruff`, `mypy`, `pytest --cov-fail-under=90`, `pip-audit`, PEP 639 license check, scoped secret-scan, 40-char SHA-pinned Node 24 actions, OIDC `permissions:`, SBOM/`cosign`) and authored `docs/MANUAL_TESTING_GUIDE.md`.
+
+### Phase 8 Handoff Prompt (`[BUILDER TIER]`)
+```text
+1. Role & Phase Scope: Act as Principal AI Systems Architect. Execute Phase 8 (Tasks 8.1–8.5; Enterprise_Blueprint.md lines 135–140) for Ad Guard Pilot (ad-guard-pilot). Recommended Model Tier: [BUILDER TIER].
+2. Targeted Context Reads: Read ONLY PROJECT_MAP.md, governance/modules/packaging_and_release.md, governance/modules/terraform_gitops.md, Dockerfile, and .github/workflows/ci.yml.
+3. Explicit Domain & Security Constraints: Author deploy/ad-guard-pilot-deploy.sh (--rollback --tag <v*>), docker-compose.prod.yml (mem_limit: 2048m, uid=10001,gid=10001, stop_grace_period: 30s), deploy/aws-ecs-task-definition.json, deploy/azure-container-app.yaml, deploy/gcp-cloud-run.yaml, deploy/k8s-deployment.yaml (Recreate, runAsUser: 10001), .github/workflows/release-container.yml (40-char SHA-pinned actions, sbom.spdx.json + cosign OIDC, /v1/health smoke probe, --tmpfs uid=10001,gid=10001), Terraform GitOps workflows + deploy/vertex-agent-engine.yaml (terraform_gitops.md), and serverless/ephemeral ledger blueprints.
+4. TDD & Verification Gate: Author tests/test_deploy_manifests.py validating all 4 Packaging Guardrails and packaging_and_release.md Sec 1–6, then run: uv run --no-sync python scripts/verify_skeleton.py && uv run --no-sync ruff check src/ tests/ && uv run --no-sync ruff format --check src/ tests/ && uv run --no-sync mypy src/ && uv run --no-sync pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90
+5. Next Handoff Instruction: Update AUDIT_REMEDIATION_LOG.md Sec 3, PROJECT_MAP.md, Enterprise_Blueprint.md, and append the Phase 8 summary + Phase 9 5-part handoff prompt to BUILD_PROMPT.md before emitting it in chat.
+```

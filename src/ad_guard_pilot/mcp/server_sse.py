@@ -371,3 +371,18 @@ def create_sse_app(
         return JSONResponse(status_code=status.HTTP_200_OK, content=result.model_dump(mode="json"))
 
     return app
+
+
+def create_default_app() -> FastAPI:
+    """Factory entrypoint for uvicorn (`ad_guard_pilot.mcp.server_sse:create_default_app`)."""
+    from ad_guard_pilot.config import get_settings
+
+    settings = get_settings()
+    ledger_store = LedgerStore(settings.ledger_db_path)
+    signing_secret = (
+        settings.plan_signing_secret.get_secret_value()
+        if settings.plan_signing_secret is not None
+        else "dev-ephemeral-signing-secret-32-chars"
+    )
+    hitl_store = HITLStore(settings.ledger_db_path, signing_secret=signing_secret)
+    return create_sse_app(settings=settings, ledger_store=ledger_store, hitl_store=hitl_store)
