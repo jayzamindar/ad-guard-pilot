@@ -96,15 +96,20 @@ curl -sS -X POST http://127.0.0.1:8080/v1/messages \
   -d '{"jsonrpc":"2.0","id":"req-spectrum-dma-001","method":"tools/list","params":{}}'
 ```
 
-2. **`$15,000` Budget Shift HITL Resume (`POST /v1/plans/{plan_id}/resume`):**
-```json
-{
-  "checkpoint_id": "chk-spectrum-15k",
-  "decision": "APPROVE",
-  "approval_token": "single-use-spectrum-token-001",
-  "reviewer_id": "controller-horizon-01",
-  "feedback": "Approved Q4 Linear-to-CTV $15,000 shift for DMA-803 LA"
-}
+2. **`$15,000` Budget Shift (`POST /v1/evaluate` -> Seed HITL Checkpoint -> `POST /v1/plans/{plan_id}/resume`):**
+
+```bash
+# Step 2a: Seed the Spectrum $15,000 shift (creates chk-spectrum-15k)
+curl -sS -X POST http://127.0.0.1:8080/v1/evaluate \
+  -H "Authorization: Bearer local-demo-key-32-chars-minimum-000" \
+  -H "Content-Type: application/json" \
+  -d '{"request_id":"spectrum-15k","action_type":"PROPOSE_BUDGET_SHIFT","campaign_id":"SPEC_Q1_FIBER_DMA501","delta_amount_usd":"15000.00","checkpoint_id":"chk-spectrum-15k","approval_token":"single-use-spectrum-token-001"}'
+
+# Step 2b: Resume with separate controller-horizon-01 identity
+curl -sS -X POST http://127.0.0.1:8080/v1/plans/plan-spectrum-15k/resume \
+  -H "Authorization: Bearer local-demo-key-32-chars-minimum-000" \
+  -H "Content-Type: application/json" \
+  -d '{"checkpoint_id":"chk-spectrum-15k","decision":"APPROVE","approval_token":"single-use-spectrum-token-001","feedback":"Approved Q4 Linear-to-CTV $15,000 shift for DMA-803 LA"}'
 ```
 
 ### Scenario B: SharkNinja — Hybrid RAG, Model Escalation & `after_model_callback` Grounding
@@ -130,9 +135,9 @@ curl -sS -X POST http://127.0.0.1:8080/v1/messages \
 ```json
 {
   "request_id": "req-tsc-rebalance-002",
-  "tenant_id": "tropical_smoothie_cafe",
+  "tenant_id": "tropical_smoothie",
   "action_type": "REBALANCE_MICRO_BUDGET",
-  "target_resource": "campaign://tropical_smoothie_cafe/national-promo/paid-social",
+  "target_resource": "campaign://tropical_smoothie/national-promo/paid-social",
   "payload": {
     "client": "Tropical Smoothie Cafe",
     "rebalance_amount_usd": "1200.00",

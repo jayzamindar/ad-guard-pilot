@@ -207,6 +207,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Emit machine-readable JSON summary.",
     )
+    for cmd_name in ("run-mcp", "serve"):
+        mcp_parser = subparsers.add_parser(cmd_name, help="Launch MCP server (SSE or STDIO).")
+        mcp_parser.add_argument("--transport", choices=("sse", "stdio"), default="sse")
+        mcp_parser.add_argument("--host", default="127.0.0.1")
+        mcp_parser.add_argument("--port", type=int, default=8080)
 
     args = parser.parse_args(argv)
     if args.command == "check-env":
@@ -222,6 +227,33 @@ def main(argv: list[str] | None = None) -> int:
             for line in lines:
                 print(line)
         return 0 if passed else 1
+    if args.command in {"run-mcp", "serve"}:
+        if args.transport == "stdio":
+            from ad_guard_pilot.ledger.store import LedgerStore, PrincipalRecord
+            from ad_guard_pilot.mcp.server_stdio import MCPDispatcher, serve_stdio
+
+            settings = get_settings()
+            ledger = LedgerStore(settings.ledger_db_path)
+            dispatcher = MCPDispatcher(ledger_store=ledger, gateway_role="read-gateway")
+            principal = PrincipalRecord(
+                principal_id="stdio-local",
+                tenant_id="default",
+                role="analyst",
+                is_active=True,
+                expires_at_ms=None,
+                created_at_ms=0,
+            )
+            serve_stdio(dispatcher=dispatcher, principal=principal)
+            return 0
+        import uvicorn
+
+        uvicorn.run(
+            "ad_guard_pilot.mcp.server_sse:create_default_app",
+            factory=True,
+            host=args.host,
+            port=args.port,
+        )
+        return 0
 
     parser.print_help()
     return 0

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +18,9 @@ DEFAULT_RERANKER_MIN_SCORE = 0.65
 DEFAULT_COMPACTION_THRESHOLD_TOKENS = 3000
 DEFAULT_MAX_SESSION_TOKENS = 4000
 
-_NUMERIC_CLAIM_RE = re.compile(r"\b\d+(?:\.\d+)?\b")
+_NUMERIC_CLAIM_RE = re.compile(
+    r"(?<![A-Za-z0-9_.])(-)?\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?([kKmM])?(?![A-Za-z0-9_])"
+)
 
 
 class CallbackDecision(BaseModel):
@@ -78,12 +81,24 @@ def before_model_callback(
     return CallbackDecision(allowed=True, quarantined=False)
 
 
-def _normalize_number_token(token: str) -> str:
-    """Normalize numeric token for comparison across integer/decimal representations."""
-    if "." in token:
-        stripped = token.rstrip("0").rstrip(".")
-        return stripped or "0"
-    return token
+def _extract_normalized_numbers(text: str) -> set[str]:
+    """Extract numeric/currency claims (signs, commas, k/M suffixes) as canonical Decimal strings."""
+    results: set[str] = set()
+    for sign, int_part, frac_part, suffix in _NUMERIC_CLAIM_RE.findall(text):
+        num_str = int_part.replace(",", "")
+        if frac_part:
+            num_str = f"{num_str}.{frac_part}"
+        val = Decimal(num_str)
+        if sign:
+            val = -val
+        if suffix:
+            mult = Decimal("1000") if suffix.lower() == "k" else Decimal("1000000")
+            val *= mult
+        formatted = format(val, "f")
+        if "." in formatted:
+            formatted = formatted.rstrip("0").rstrip(".") or "0"
+        results.add(formatted)
+    return results
 
 
 def after_model_callback(
@@ -91,12 +106,12 @@ def after_model_callback(
     verified_tool_payloads: list[dict[str, Any]],
 ) -> CallbackDecision:
     """Cross-check numerical claims in model output against verified tool payloads."""
-    response_numbers = {_normalize_number_token(m) for m in _NUMERIC_CLAIM_RE.findall(response_text)}
+    response_numbers = _extract_normalized_numbers(response_text)
     if not response_numbers:
         return CallbackDecision(allowed=True, quarantined=False)
 
     payload_text = json.dumps(verified_tool_payloads, sort_keys=True, ensure_ascii=False)
-    verified_numbers = {_normalize_number_token(m) for m in _NUMERIC_CLAIM_RE.findall(payload_text)}
+    verified_numbers = _extract_normalized_numbers(payload_text)
 
     ungrounded = sorted(response_numbers - verified_numbers)
     if ungrounded:

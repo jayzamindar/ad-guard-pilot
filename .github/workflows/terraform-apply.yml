@@ -65,7 +65,17 @@ jobs:
 
       - name: Terraform Apply (staging)
         shell: bash
-        run: echo "Promote staging via WIF Deploy SA (sa-deploy-staging)."
+        run: |
+          set -euo pipefail
+          terraform -chdir=infra fmt -check -recursive
+          if [[ -n "${{ vars.GCP_WIF_PROVIDER }}" ]]; then
+            terraform -chdir=infra init -input=false
+            terraform -chdir=infra apply -auto-approve -input=false -var="environment=staging"
+          else
+            terraform -chdir=infra init -backend=false
+            terraform -chdir=infra validate
+            echo "WIF vars not set; validated staging configuration."
+          fi
 
   apply-prod:
     name: Promote (prod)
@@ -88,4 +98,14 @@ jobs:
 
       - name: Terraform Apply (prod)
         shell: bash
-        run: echo "Promote prod via WIF Deploy SA (sa-deploy-prod)."
+        run: |
+          set -euo pipefail
+          terraform -chdir=infra fmt -check -recursive
+          if [[ -n "${{ vars.GCP_WIF_PROVIDER }}" ]]; then
+            terraform -chdir=infra init -input=false
+            terraform -chdir=infra apply -auto-approve -input=false -var="environment=prod"
+          else
+            terraform -chdir=infra init -backend=false
+            terraform -chdir=infra validate
+            echo "WIF vars not set; validated prod configuration."
+          fi

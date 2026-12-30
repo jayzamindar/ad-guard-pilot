@@ -39,6 +39,14 @@ class PIITokenVault:
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=10.0)
         conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA busy_timeout=5000;")
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    def _connect_ro(self) -> sqlite3.Connection:
+        uri = f"{self.db_path.resolve().as_uri()}?mode=ro"
+        conn = sqlite3.connect(uri, uri=True, timeout=5.0)
+        conn.execute("PRAGMA busy_timeout=5000;")
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -56,28 +64,37 @@ class PIITokenVault:
                 """
             )
 
-    def _store_token(self, tenant_id: str, token: str, raw_value: str, now_ms: int) -> None:
+    def _store_tokens_batch(self, tenant_id: str, entries: list[tuple[str, str]], now_ms: int) -> None:
+        if not entries:
+            return
         expires_at_ms = now_ms + (self.ttl_sec * 1000)
-        with self._lock, contextlib.closing(self._connect()) as conn, conn:
-            conn.execute("DELETE FROM pii_token_vault WHERE expires_at_ms <= ?", (now_ms,))
-            conn.execute(
-                """
-                INSERT OR REPLACE INTO pii_token_vault (tenant_id, token, raw_value, expires_at_ms)
-                VALUES (?, ?, ?, ?)
-                """,
-                (tenant_id, token, raw_value, expires_at_ms),
-            )
+        with self._lock, contextlib.closing(self._connect()) as conn:
+            conn.execute("BEGIN IMMEDIATE;")
+            try:
+                conn.execute("DELETE FROM pii_token_vault WHERE expires_at_ms <= ?", (now_ms,))
+                conn.executemany(
+                    """
+                    INSERT OR REPLACE INTO pii_token_vault (tenant_id, token, raw_value, expires_at_ms)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    [(tenant_id, token, raw_value, expires_at_ms) for token, raw_value in entries],
+                )
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
 
     def tokenize_text(self, tenant_id: str, text: str, *, now_ms: int | None = None) -> str:
-        """Mask financial/PII identifiers before LLM prompt assembly."""
+        """Mask financial/PII identifiers before LLM prompt assembly in a single batched WAL write."""
         ts_ms = now_ms if now_ms is not None else int(time.time() * 1000)
+        pending_entries: list[tuple[str, str]] = []
 
         def _replace_ssn(match: re.Match[str]) -> str:
             raw = match.group(1)
             last4 = match.group(2)
             digest = hashlib.sha256(f"{tenant_id}:{raw}".encode()).hexdigest()[:6]
             token = f"SSN_TOKEN_{digest}_{last4}"
-            self._store_token(tenant_id, token, raw, ts_ms)
+            pending_entries.append((token, raw))
             return token
 
         def _replace_bank(match: re.Match[str]) -> str:
@@ -85,25 +102,26 @@ class PIITokenVault:
             last4 = raw[-4:]
             digest = hashlib.sha256(f"{tenant_id}:{raw}".encode()).hexdigest()[:6]
             token = f"BANK_ACCT_{digest}_{last4}"
-            self._store_token(tenant_id, token, raw, ts_ms)
+            pending_entries.append((token, raw))
             return token
 
         def _replace_email(match: re.Match[str]) -> str:
             raw = match.group(1)
             digest = hashlib.sha256(f"{tenant_id}:{raw}".encode()).hexdigest()[:8]
             token = f"EMAIL_TOKEN_{digest}"
-            self._store_token(tenant_id, token, raw, ts_ms)
+            pending_entries.append((token, raw))
             return token
 
         masked = _SSN_RE.sub(_replace_ssn, text)
         masked = _BANK_ACCT_RE.sub(_replace_bank, masked)
         masked = _EMAIL_RE.sub(_replace_email, masked)
+        self._store_tokens_batch(tenant_id, pending_entries, ts_ms)
         return masked
 
     def rehydrate_text(self, tenant_id: str, text: str, *, now_ms: int | None = None) -> str:
         """Re-hydrate tokenized identifiers exclusively inside authorized ops-gateway."""
         ts_ms = now_ms if now_ms is not None else int(time.time() * 1000)
-        with contextlib.closing(self._connect()) as conn:
+        with contextlib.closing(self._connect_ro()) as conn:
             rows = conn.execute(
                 """
                 SELECT token, raw_value

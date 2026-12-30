@@ -8,6 +8,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
+_ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\ufeff]")
 _CLOSING_TAG_RE = re.compile(r"</?\s*untrusted_telemetry_data\s*>", re.IGNORECASE)
 _INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"ignore\s+(all\s+)?previous\s+instructions", re.IGNORECASE),
@@ -24,8 +25,8 @@ MAX_CONTEXT_TOKENS = 4000
 
 
 def sanitize_untrusted_text(raw_text: str) -> str:
-    """Normalize (NFKC) and neutralize tag-breakout and prompt-injection patterns."""
-    normalized = unicodedata.normalize("NFKC", raw_text)
+    """Normalize (NFKC), strip zero-width chars, and neutralize tag-breakout and prompt-injection patterns."""
+    normalized = _ZERO_WIDTH_RE.sub("", unicodedata.normalize("NFKC", raw_text))
     sanitized = _CLOSING_TAG_RE.sub("[STRIPPED_TAG]", normalized)
     for pattern in _INJECTION_PATTERNS:
         sanitized = pattern.sub("[REDACTED_INJECTION]", sanitized)

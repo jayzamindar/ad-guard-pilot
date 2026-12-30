@@ -11,8 +11,10 @@ import json
 import logging
 import re
 import time
+import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -22,11 +24,16 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ad_guard_pilot.config import Settings
+from ad_guard_pilot.guardrails.engine import GuardrailEngine
 from ad_guard_pilot.guardrails.hitl import HITLStore
+from ad_guard_pilot.guardrails.risk_scorer import ROLLING_24H_VELOCITY_CAP_USD
 from ad_guard_pilot.ledger.store import LedgerStore, PrincipalRecord, canonical_json_bytes
 from ad_guard_pilot.mcp.server_stdio import MAX_PAYLOAD_BYTES, MCP_URI_PREFIX, MCPDispatcher, MCPServerConfig
 from ad_guard_pilot.mcp.tool_registry import AgentKillSwitchError, AgentRegistry
+from ad_guard_pilot.models.actions import ActionType
 from ad_guard_pilot.models.plans import MAX_A2A_HOP_COUNT, A2ATaskEnvelope
+from ad_guard_pilot.models.telemetry import StrictDecimal
+from ad_guard_pilot.reasoner.callbacks import after_model_callback
 
 _SENSITIVE_QUERY_RE = re.compile(
     r"([?&](?:api[_-]?key|token|secret|principal[_-]?key)=)([^&\s]+)",
@@ -46,6 +53,24 @@ class SensitiveQueryParamFilter(logging.Filter):
                     _SENSITIVE_QUERY_RE.sub(r"\1***", arg) if isinstance(arg, str) else arg for arg in record.args
                 )
         return True
+
+
+class EvaluateRequest(BaseModel):
+    """Payload for POST /v1/evaluate and POST /evaluate."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    request_id: str = Field(min_length=1, max_length=128)
+    client_id: str | None = Field(default=None, min_length=1, max_length=64)
+    action_type: str = Field(default="PROPOSE_BUDGET_SHIFT", min_length=1, max_length=64)
+    campaign_id: str = Field(default="SPEC_Q1_FIBER_DMA501", min_length=1, max_length=128)
+    delta_amount_usd: StrictDecimal = Field(default=Decimal("0.00"))
+    total_budget_cap_usd: StrictDecimal = Field(default=Decimal("50000.00"))
+    rationale: str = Field(default="Evaluate campaign action", min_length=1, max_length=2000)
+    idempotency_key: str | None = Field(default=None, min_length=8, max_length=128)
+    model_response_text: str | None = Field(default=None, max_length=4000)
+    checkpoint_id: str | None = Field(default=None, min_length=1, max_length=128)
+    approval_token: str | None = Field(default=None, min_length=8, max_length=128)
 
 
 class HITLResumeRequest(BaseModel):
@@ -137,8 +162,17 @@ def create_sse_app(
 ) -> FastAPI:
     """Build authenticated FastAPI SSE/A2A/HITL application with bounded shutdown drainage."""
     active_streams: set[asyncio.Event] = set()
+    signing_secret = (
+        settings.plan_signing_secret.get_secret_value()
+        if settings.plan_signing_secret is not None
+        else "dev-ephemeral-signing-secret-32-chars"
+    )
+    guardrail_engine = GuardrailEngine(signing_secret=signing_secret)
     resolved_dispatcher = dispatcher or MCPDispatcher(
         ledger_store=ledger_store,
+        hitl_store=hitl_store,
+        guardrail_engine=guardrail_engine,
+        signing_secret=signing_secret,
         agent_registry=agent_registry,
         gateway_role="ops-gateway",
     )
@@ -247,6 +281,117 @@ def create_sse_app(
             session_id=session_id,
         )
         return JSONResponse(status_code=status.HTTP_200_OK, content=result)
+
+    @app.post("/v1/evaluate")
+    @app.post("/evaluate")
+    async def evaluate_endpoint(request: Request) -> JSONResponse:
+        principal = _authenticate(request)
+        raw_body = await _read_bounded_body(request, MAX_PAYLOAD_BYTES)
+        try:
+            body = EvaluateRequest.model_validate_json(raw_body.decode("utf-8"))
+        except (UnicodeDecodeError, ValidationError) as exc:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
+
+        if body.client_id is not None and body.client_id != principal.tenant_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Cross-tenant access forbidden for client_id '{body.client_id}'",
+            )
+
+        plan_id = f"plan-{body.request_id}"
+        idem_key = body.idempotency_key or f"idem-{body.request_id}-{uuid.uuid4().hex[:8]}"
+        rolling_24h = await asyncio.to_thread(
+            ledger_store.sum_24h_campaign_delta,
+            tenant_id=principal.tenant_id,
+            client_id=principal.tenant_id,
+            campaign_id=body.campaign_id,
+        )
+        sealed_plan = guardrail_engine.build_and_seal_plan(
+            plan_id=plan_id,
+            tenant_id=principal.tenant_id,
+            client_id=principal.tenant_id,
+            raw_action_type=body.action_type,
+            target_campaign_id=body.campaign_id,
+            delta_amount_usd=body.delta_amount_usd,
+            total_budget_cap_usd=body.total_budget_cap_usd,
+            rationale=body.rationale,
+            idempotency_key=idem_key,
+            rolling_24h_usd=rolling_24h,
+        )
+        if body.model_response_text is not None:
+            grounding = after_model_callback(
+                body.model_response_text,
+                [sealed_plan.model_dump(mode="json")],
+            )
+            if not grounding.allowed:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=f"{grounding.reason_code}: {grounding.detail}",
+                )
+
+        is_quarantined = sealed_plan.action_type == ActionType.QUARANTINE_CAMPAIGN_ACTION
+        checkpoint_id: str | None = None
+        if sealed_plan.requires_hitl and not is_quarantined and hitl_store is not None:
+            checkpoint_id = body.checkpoint_id or f"chk-{body.request_id}"
+            tok = body.approval_token or f"tok-{uuid.uuid4().hex[:16]}"
+            await asyncio.to_thread(
+                hitl_store.create_checkpoint,
+                checkpoint_id=checkpoint_id,
+                plan_id=sealed_plan.plan_id,
+                tenant_id=principal.tenant_id,
+                requester_id=principal.principal_id,
+                approval_token=tok,
+            )
+
+        plan_payload = sealed_plan.model_dump(mode="json")
+        if (
+            sealed_plan.action_type
+            in {
+                ActionType.REBALANCE_MICRO_BUDGET,
+                ActionType.PROPOSE_BUDGET_SHIFT,
+                ActionType.EXECUTE_MEDIA_BUY,
+            }
+            and not sealed_plan.requires_hitl
+            and not is_quarantined
+        ):
+            allowed_vel, prior_24h, entry = await asyncio.to_thread(
+                ledger_store.append_budget_decision_atomic,
+                plan_id=sealed_plan.plan_id,
+                tenant_id=principal.tenant_id,
+                client_id=principal.tenant_id,
+                campaign_id=body.campaign_id,
+                delta_amount_usd=body.delta_amount_usd,
+                velocity_cap_usd=ROLLING_24H_VELOCITY_CAP_USD,
+                payload=plan_payload,
+                signing_secret=signing_secret,
+            )
+            if not allowed_vel or entry is None:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Rolling 24h velocity cap exceeded (prior ${prior_24h})",
+                )
+        else:
+            entry = await ledger_store.append_decision_async(
+                plan_id=sealed_plan.plan_id,
+                tenant_id=principal.tenant_id,
+                payload=plan_payload,
+                signing_secret=signing_secret,
+            )
+
+        return JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content={
+                "plan_id": sealed_plan.plan_id,
+                "action_type": sealed_plan.action_type.value,
+                "risk_score": sealed_plan.risk_tier,
+                "requires_hitl": sealed_plan.requires_hitl,
+                "quarantined": is_quarantined,
+                "checkpoint_id": checkpoint_id,
+                "ledger_seq": entry.seq,
+                "expires_at": sealed_plan.expires_at.isoformat(),
+                "plan_signature": sealed_plan.signature,
+            },
+        )
 
     @app.get("/.well-known/agent.json")
     async def agent_card() -> dict[str, Any]:
@@ -387,5 +532,14 @@ def create_default_app() -> FastAPI:
         if settings.plan_signing_secret is not None
         else "dev-ephemeral-signing-secret-32-chars"
     )
-    hitl_store = HITLStore(settings.ledger_db_path, signing_secret=signing_secret)
+    previous_secret = (
+        settings.plan_signing_secret_previous.get_secret_value()
+        if settings.plan_signing_secret_previous is not None
+        else None
+    )
+    hitl_store = HITLStore(
+        settings.ledger_db_path,
+        signing_secret=signing_secret,
+        previous_signing_secret=previous_secret,
+    )
     return create_sse_app(settings=settings, ledger_store=ledger_store, hitl_store=hitl_store)

@@ -8,9 +8,11 @@ from typing import Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from ad_guard_pilot.reasoner.prompt_compiler import compile_untrusted_telemetry
+
 
 def _wrap_untrusted_telemetry(content: str) -> str:
-    return f"<untrusted_telemetry_data>\n{content}\n</untrusted_telemetry_data>"
+    return compile_untrusted_telemetry(content)
 
 
 BIGQUERY_ALLOWED_TABLES = frozenset(
@@ -22,7 +24,7 @@ BIGQUERY_ALLOWED_TABLES = frozenset(
 GCS_ALLOWED_PREFIXES = (
     "gs://horizon-ad-briefs/spectrum/",
     "gs://horizon-ad-briefs/sharkninja/",
-    "gs://horizon-ad-briefs/tropical_smoothie_cafe/",
+    "gs://horizon-ad-briefs/tropical_smoothie/",
 )
 VERTEX_ALLOWED_DATASTORES = frozenset({"horizon-ad-policies-ds", "horizon-creative-specs-ds"})
 SHAREPOINT_ALLOWED_SITES = frozenset({"horizon-client-briefs", "horizon-media-ops"})
@@ -86,8 +88,8 @@ _HORIZON_FIXTURES: tuple[dict[str, str], ...] = (
     {
         "record_id": "gcs-tsc-001",
         "connector": "gcs",
-        "client_id": "tropical_smoothie_cafe",
-        "resource": "gs://horizon-ad-briefs/tropical_smoothie_cafe/q4_brief.txt",
+        "client_id": "tropical_smoothie",
+        "resource": "gs://horizon-ad-briefs/tropical_smoothie/q4_brief.txt",
         "title": "Tropical Smoothie Cafe Q4 Promo Brief",
         "content": "TSC-SOCIAL-PROMO daily budget $3,500.00; nomenclature HM_TSC_SOC_Q4_PROMO_2026.",
         "metric_usd": "3500.00",

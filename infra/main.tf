@@ -29,12 +29,17 @@ resource "google_project_iam_member" "deploy_roles" {
   for_each = toset([
     "roles/run.admin",
     "roles/aiplatform.admin",
-    "roles/iam.serviceAccountUser",
     "roles/artifactregistry.writer",
   ])
   project = var.project_id
   role    = each.value
   member  = "serviceAccount:${google_service_account.deploy_sa.email}"
+}
+
+resource "google_service_account_iam_member" "deploy_impersonate_runtime" {
+  service_account_id = google_service_account.runtime_sa.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.deploy_sa.email}"
 }
 
 # 2. Separate Least-Privilege Runtime Service Account (zero IAM / Terraform state write access)
@@ -45,14 +50,31 @@ resource "google_service_account" "runtime_sa" {
 
 resource "google_project_iam_member" "runtime_roles" {
   for_each = toset([
-    "roles/secretmanager.secretAccessor",
     "roles/aiplatform.user",
     "roles/cloudsql.client",
-    "roles/bigquery.dataViewer",
   ])
   project = var.project_id
   role    = each.value
   member  = "serviceAccount:${google_service_account.runtime_sa.email}"
+}
+
+resource "google_secret_manager_secret_iam_member" "runtime_secret_access" {
+  for_each = toset([
+    "ad-guard-pilot-mcp-api-key-${var.environment}",
+    "ad-guard-pilot-plan-signing-secret-${var.environment}",
+    "ad-guard-pilot-webhook-secret-${var.environment}",
+  ])
+  project   = var.project_id
+  secret_id = each.value
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.runtime_sa.email}"
+}
+
+resource "google_bigquery_dataset_iam_member" "runtime_bq_ads_viewer" {
+  project    = var.project_id
+  dataset_id = "horizon_prod_ads"
+  role       = "roles/bigquery.dataViewer"
+  member     = "serviceAccount:${google_service_account.runtime_sa.email}"
 }
 
 # 3. Keyless Workload Identity Federation (OIDC) for GitHub Actions Deploy SA
@@ -122,6 +144,36 @@ resource "google_cloud_run_v2_service" "ad_guard_pilot" {
       env {
         name  = "SHADOW_MODE"
         value = "false"
+      }
+
+      env {
+        name = "MCP_API_KEY"
+        value_source {
+          secret_key_ref {
+            secret  = "ad-guard-pilot-mcp-api-key-${var.environment}"
+            version = "latest"
+          }
+        }
+      }
+
+      env {
+        name = "PLAN_SIGNING_SECRET"
+        value_source {
+          secret_key_ref {
+            secret  = "ad-guard-pilot-plan-signing-secret-${var.environment}"
+            version = "latest"
+          }
+        }
+      }
+
+      env {
+        name = "AD_GUARD_PILOT_WEBHOOK_SECRET"
+        value_source {
+          secret_key_ref {
+            secret  = "ad-guard-pilot-webhook-secret-${var.environment}"
+            version = "latest"
+          }
+        }
       }
 
       liveness_probe {

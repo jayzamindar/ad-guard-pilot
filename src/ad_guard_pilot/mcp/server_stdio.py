@@ -6,6 +6,8 @@ import json
 import logging
 import sys
 import unicodedata
+import uuid
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, BinaryIO, Literal
 
@@ -21,6 +23,9 @@ from ad_guard_pilot.connectors.adapters import (
     VertexAISearchConnector,
 )
 from ad_guard_pilot.guardrails.cedar import CedarEvaluator, PolicyForbiddenError
+from ad_guard_pilot.guardrails.engine import GuardrailEngine
+from ad_guard_pilot.guardrails.hitl import HITLStore
+from ad_guard_pilot.guardrails.risk_scorer import ROLLING_24H_VELOCITY_CAP_USD
 from ad_guard_pilot.ledger.store import LedgerStore, PrincipalRecord
 from ad_guard_pilot.mcp.tool_registry import (
     AgentKillSwitchError,
@@ -31,6 +36,7 @@ from ad_guard_pilot.mcp.tool_registry import (
     build_default_mcp_tools,
 )
 from ad_guard_pilot.models.actions import ActionType
+from ad_guard_pilot.reasoner.callbacks import after_model_callback
 
 MAX_PAYLOAD_BYTES = 10 * 1024 * 1024  # 10MB ceiling
 MCP_URI_PREFIX = "ad://"
@@ -90,6 +96,9 @@ class MCPDispatcher:
         self,
         *,
         ledger_store: LedgerStore | None = None,
+        hitl_store: HITLStore | None = None,
+        guardrail_engine: GuardrailEngine | None = None,
+        signing_secret: str = "dev-ephemeral-signing-secret-32-chars",
         cedar_evaluator: CedarEvaluator | None = None,
         agent_registry: AgentRegistry | None = None,
         tool_router: ProgressiveToolRouter | None = None,
@@ -98,6 +107,9 @@ class MCPDispatcher:
         gateway_role: str = "ops-gateway",
     ) -> None:
         self.ledger_store = ledger_store
+        self.hitl_store = hitl_store
+        self._signing_secret = signing_secret
+        self.guardrail_engine = guardrail_engine or GuardrailEngine(signing_secret=signing_secret)
         self.cedar = cedar_evaluator or (
             CedarEvaluator(Path("policies/ad_guard.cedar")) if Path("policies/ad_guard.cedar").is_file() else None
         )
@@ -257,6 +269,8 @@ class MCPDispatcher:
     ) -> dict[str, Any]:
         tool_name = str(params.get("name", ""))
         args = params.get("arguments") or {}
+        if not isinstance(args, dict):
+            return _jsonrpc_err(req_id, -32602, "Invalid tool arguments")
         tool = self.tool_router.get_tool(tool_name)
         if tool is None:
             return _jsonrpc_err(req_id, -32602, f"Unknown tool: {tool_name}")
@@ -264,18 +278,80 @@ class MCPDispatcher:
         if self.gateway_role == "read-gateway" and tool.gateway_role != "read-gateway":
             return _jsonrpc_err(req_id, -32003, f"Tool '{tool_name}' forbidden on read-gateway")
 
+        requested_client = args.get("client_id") or args.get("tenant_id")
+        if requested_client is not None and str(requested_client) != principal.tenant_id:
+            return _jsonrpc_err(
+                req_id,
+                -32003,
+                f"Cross-tenant access denied: principal '{principal.tenant_id}' cannot access '{requested_client}'",
+            )
+        entitled_client_id = principal.tenant_id
+
         action_type = ActionType(tool.name.upper())
-        hitl_approved = bool(args.get("hitl_approved", False))
+        plan_id = str(args.get("plan_id") or f"plan-{uuid.uuid4().hex[:12]}")
+        campaign_id = str(args.get("campaign_id") or args.get("brief_name") or "default-campaign")
+        idempotency_key = str(args.get("idempotency_key") or f"idem-{uuid.uuid4().hex[:12]}")
+
+        try:
+            delta_amount_usd = Decimal(str(args.get("delta_amount_usd", "0.00")))
+            total_budget_cap_usd = Decimal(str(args.get("total_budget_cap_usd", "50000.00")))
+        except (InvalidOperation, ValueError):
+            return _jsonrpc_err(req_id, -32602, "Invalid Decimal amount in arguments")
+
+        rolling_24h = (
+            self.ledger_store.sum_24h_campaign_delta(
+                tenant_id=principal.tenant_id,
+                client_id=entitled_client_id,
+                campaign_id=campaign_id,
+            )
+            if self.ledger_store is not None
+            else Decimal("0.00")
+        )
+
+        sealed_plan = self.guardrail_engine.build_and_seal_plan(
+            plan_id=plan_id,
+            tenant_id=principal.tenant_id,
+            client_id=entitled_client_id,
+            raw_action_type=action_type.value,
+            target_campaign_id=campaign_id,
+            delta_amount_usd=delta_amount_usd,
+            total_budget_cap_usd=total_budget_cap_usd,
+            rationale=str(args.get("rationale", f"MCP tool call {tool_name}")),
+            idempotency_key=idempotency_key,
+            rolling_24h_usd=rolling_24h,
+        )
+        effective_risk = max(tool.risk_tier, sealed_plan.risk_tier)
+        hitl_approved = (
+            self.hitl_store.is_plan_approved(plan_id=plan_id, tenant_id=principal.tenant_id)
+            if self.hitl_store is not None
+            else False
+        )
+
         if self.cedar is not None:
             decision = self.cedar.evaluate(
                 principal_role=principal.role,
                 principal_tenants=(principal.tenant_id,),
                 target_tenant_id=principal.tenant_id,
                 action_type=action_type,
-                risk_tier=tool.risk_tier,
+                risk_tier=effective_risk,
                 hitl_approved=hitl_approved,
             )
             if not decision.allowed:
+                if (
+                    self.hitl_store is not None
+                    and effective_risk >= 3
+                    and not hitl_approved
+                    and args.get("create_hitl_checkpoint", False)
+                ):
+                    chk_id = str(args.get("checkpoint_id") or f"chk-{uuid.uuid4().hex[:12]}")
+                    tok = str(args.get("approval_token") or f"tok-{uuid.uuid4().hex[:16]}")
+                    self.hitl_store.create_checkpoint(
+                        checkpoint_id=chk_id,
+                        plan_id=plan_id,
+                        tenant_id=principal.tenant_id,
+                        requester_id=principal.principal_id,
+                        approval_token=tok,
+                    )
                 return _jsonrpc_err(req_id, -32003, f"Cedar DENY ({decision.policy_id}): {decision.reason}")
 
             if tool.gateway_role == "ops-gateway":
@@ -291,11 +367,10 @@ class MCPDispatcher:
 
         if tool_name == "analyze_cpa_anomaly" and "connector" in args:
             connector_name = str(args["connector"])
-            client_id = str(args.get("client_id", "spectrum"))
             target_resource = str(args.get("target_resource", "horizon_prod.ads.campaign_pacing"))
             req = ConnectorQuery(
                 connector=connector_name,  # type: ignore[arg-type]
-                client_id=client_id,
+                client_id=entitled_client_id,
                 query_text=str(args.get("query_text", "*")),
                 target_resource=target_resource,
             )
@@ -310,20 +385,75 @@ class MCPDispatcher:
             if adapter is None:
                 return _jsonrpc_err(req_id, -32602, f"Unsupported connector: {connector_name}")
             try:
-                rows = adapter.query(req, entitled_client_ids=(client_id,))
+                rows = adapter.query(req, entitled_client_ids=(principal.tenant_id,))
             except PermissionError as exc:
                 return _jsonrpc_err(req_id, -32003, str(exc))
+
+            row_dicts = [r.model_dump(mode="json") for r in rows]
+            if self.ledger_store is not None:
+                self.ledger_store.append_decision(
+                    plan_id=plan_id,
+                    tenant_id=principal.tenant_id,
+                    payload=sealed_plan.model_dump(mode="json"),
+                    signing_secret=self._signing_secret,
+                )
             return _jsonrpc_ok(
                 req_id,
                 {
                     "content": [
                         {
                             "type": "text",
-                            "text": json.dumps([r.model_dump(mode="json") for r in rows]),
+                            "text": json.dumps(row_dicts),
                         }
                     ]
                 },
             )
+
+        if isinstance(args.get("model_response_text"), str):
+            grounding = after_model_callback(
+                str(args["model_response_text"]),
+                [sealed_plan.model_dump(mode="json")],
+            )
+            if not grounding.allowed:
+                return _jsonrpc_err(req_id, -32003, f"Grounding failure ({grounding.reason_code}): {grounding.detail}")
+
+        ledger_seq: int | None = None
+        if self.ledger_store is not None:
+            plan_payload = sealed_plan.model_dump(mode="json")
+            if (
+                action_type
+                in {
+                    ActionType.REBALANCE_MICRO_BUDGET,
+                    ActionType.PROPOSE_BUDGET_SHIFT,
+                    ActionType.EXECUTE_MEDIA_BUY,
+                }
+                and not hitl_approved
+            ):
+                allowed_vel, prior_24h, entry = self.ledger_store.append_budget_decision_atomic(
+                    plan_id=plan_id,
+                    tenant_id=principal.tenant_id,
+                    client_id=entitled_client_id,
+                    campaign_id=campaign_id,
+                    delta_amount_usd=delta_amount_usd,
+                    velocity_cap_usd=ROLLING_24H_VELOCITY_CAP_USD,
+                    payload=plan_payload,
+                    signing_secret=self._signing_secret,
+                )
+                if not allowed_vel or entry is None:
+                    return _jsonrpc_err(
+                        req_id,
+                        -32003,
+                        f"Rolling 24h velocity cap exceeded: prior ${prior_24h} + ${abs(delta_amount_usd)} > ${ROLLING_24H_VELOCITY_CAP_USD}",
+                    )
+                ledger_seq = entry.seq
+            else:
+                entry = self.ledger_store.append_decision(
+                    plan_id=plan_id,
+                    tenant_id=principal.tenant_id,
+                    payload=plan_payload,
+                    signing_secret=self._signing_secret,
+                )
+                ledger_seq = entry.seq
 
         return _jsonrpc_ok(
             req_id,
@@ -337,6 +467,10 @@ class MCPDispatcher:
                                 "tool": tool_name,
                                 "gateway_role": tool.gateway_role,
                                 "tenant_id": principal.tenant_id,
+                                "plan_id": sealed_plan.plan_id,
+                                "risk_tier": sealed_plan.risk_tier,
+                                "plan_signature": sealed_plan.signature,
+                                "ledger_seq": ledger_seq,
                             }
                         ),
                     }

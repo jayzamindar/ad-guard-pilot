@@ -43,17 +43,27 @@ class HITLStore:
         db_path: Path,
         *,
         signing_secret: str,
+        previous_signing_secret: str | None = None,
         lock_timeout_sec: float = 10.0,
     ) -> None:
         self.db_path = db_path
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._signing_secret = signing_secret.encode("utf-8")
+        self._previous_signing_secret = previous_signing_secret.encode("utf-8") if previous_signing_secret else None
         self._lock = FileLock(f"{self.db_path}.lock", timeout=lock_timeout_sec)
         self._init_schema()
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=10.0)
         conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA busy_timeout=5000;")
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    def _connect_ro(self) -> sqlite3.Connection:
+        uri = f"{self.db_path.resolve().as_uri()}?mode=ro"
+        conn = sqlite3.connect(uri, uri=True, timeout=5.0)
+        conn.execute("PRAGMA busy_timeout=5000;")
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -99,6 +109,7 @@ class HITLStore:
         tenant_id: str,
         requester_id: str,
         approval_token_hash: str,
+        secret: bytes | None = None,
     ) -> str:
         payload = json.dumps(
             {
@@ -112,7 +123,33 @@ class HITLStore:
             separators=(",", ":"),
             ensure_ascii=False,
         ).encode("utf-8")
-        return hmac.new(self._signing_secret, payload, hashlib.sha256).hexdigest()
+        return hmac.new(secret if secret is not None else self._signing_secret, payload, hashlib.sha256).hexdigest()
+
+    def _verify_checkpoint_sig(
+        self,
+        *,
+        presented_sig: str,
+        checkpoint_id: str,
+        plan_id: str,
+        tenant_id: str,
+        requester_id: str,
+        approval_token_hash: str,
+    ) -> bool:
+        secrets = [self._signing_secret]
+        if self._previous_signing_secret is not None:
+            secrets.append(self._previous_signing_secret)
+        for secret in secrets:
+            expected = self._seal_checkpoint(
+                checkpoint_id=checkpoint_id,
+                plan_id=plan_id,
+                tenant_id=tenant_id,
+                requester_id=requester_id,
+                approval_token_hash=approval_token_hash,
+                secret=secret,
+            )
+            if hmac.compare_digest(presented_sig, expected):
+                return True
+        return False
 
     def create_checkpoint(
         self,
@@ -196,14 +233,14 @@ class HITLStore:
                 if row is None:
                     raise KeyError(f"Checkpoint not found: {checkpoint_id}")
 
-                expected_sig = self._seal_checkpoint(
+                if not self._verify_checkpoint_sig(
+                    presented_sig=str(row["checkpoint_signature"]),
                     checkpoint_id=checkpoint_id,
                     plan_id=plan_id,
                     tenant_id=str(row["tenant_id"]),
                     requester_id=str(row["requester_id"]),
                     approval_token_hash=str(row["approval_token_hash"]),
-                )
-                if not hmac.compare_digest(str(row["checkpoint_signature"]), expected_sig):
+                ):
                     raise PermissionError("Checkpoint HMAC signature tampered")
 
                 if _nfkc_id(str(row["requester_id"])) == norm_reviewer:
@@ -257,6 +294,25 @@ class HITLStore:
             revision_count=rev_count,
         )
 
+    def is_plan_approved(self, *, plan_id: str, tenant_id: str) -> bool:
+        """Verify an APPROVED checkpoint exists for (plan_id, tenant_id) with valid SoD."""
+        if not plan_id.strip() or not tenant_id.strip():
+            return False
+        with contextlib.closing(self._connect_ro()) as conn:
+            row = conn.execute(
+                """
+                SELECT requester_id, reviewer_id
+                FROM hitl_checkpoints
+                WHERE plan_id = ? AND tenant_id = ? AND status = 'APPROVED'
+                  AND consumed_at_ms IS NOT NULL
+                LIMIT 1
+                """,
+                (plan_id, tenant_id),
+            ).fetchone()
+        if row is None or row["reviewer_id"] is None:
+            return False
+        return _nfkc_id(str(row["requester_id"])) != _nfkc_id(str(row["reviewer_id"]))
+
     def reject_with_feedback(
         self,
         *,
@@ -266,30 +322,42 @@ class HITLStore:
         feedback: str,
         now_ms: int | None = None,
     ) -> HITLTransitionResult:
-        """Reject with feedback, invalidating token and escalating after MAX_HITL_REVISIONS."""
+        """Reject with feedback, enforcing SoD, CAS status=PENDING_APPROVAL, and MAX_HITL_REVISIONS."""
+        norm_reviewer = _nfkc_id(reviewer_id)
+        if not norm_reviewer:
+            raise PermissionError("reviewer_id must be non-empty")
+
         ts_ms = now_ms if now_ms is not None else int(time.time() * 1000)
         with self._lock, contextlib.closing(self._connect()) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 row = conn.execute(
-                    "SELECT revision_count FROM hitl_checkpoints WHERE checkpoint_id = ? AND plan_id = ?",
+                    "SELECT requester_id, status, revision_count FROM hitl_checkpoints WHERE checkpoint_id = ? AND plan_id = ?",
                     (checkpoint_id, plan_id),
                 ).fetchone()
                 if row is None:
                     raise KeyError(f"Checkpoint not found: {checkpoint_id}")
+                if _nfkc_id(str(row["requester_id"])) == norm_reviewer:
+                    raise PermissionError("Separation of duties violation: reviewer_id cannot equal requester_id")
+                if str(row["status"]) not in {"PENDING_APPROVAL", "REJECTED_WITH_FEEDBACK"}:
+                    raise RuntimeError(f"HITL CAS failed: checkpoint status is {row['status']}, cannot reject")
+
                 new_rev = int(row["revision_count"]) + 1
                 new_status = "ESCALATED_MANUAL_REVIEW" if new_rev >= MAX_HITL_REVISIONS else "REJECTED_WITH_FEEDBACK"
-                conn.execute(
+                cur = conn.execute(
                     """
                     UPDATE hitl_checkpoints
                     SET status = ?, revision_count = ?, feedback = ?, reviewer_id = ?, consumed_at_ms = ?
-                    WHERE checkpoint_id = ? AND plan_id = ?
+                    WHERE checkpoint_id = ? AND plan_id = ? AND status IN ('PENDING_APPROVAL', 'REJECTED_WITH_FEEDBACK')
                     """,
                     (new_status, new_rev, feedback, reviewer_id, ts_ms, checkpoint_id, plan_id),
                 )
+                if cur.rowcount != 1:
+                    raise RuntimeError("HITL CAS failed: checkpoint already consumed or invalid state")
                 conn.commit()
             except Exception:
-                conn.rollback()
+                if conn.in_transaction:
+                    conn.rollback()
                 raise
 
         return HITLTransitionResult(

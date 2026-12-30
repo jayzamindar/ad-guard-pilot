@@ -177,12 +177,31 @@ def test_stdio_jsonrpc_utf8_10mb_and_broken_pipe(tmp_path: Path) -> None:
     )
     assert "Spectrum Q4 Paid Search Pacing" in conn_tool["result"]["content"][0]["text"]
 
-    ops_tool = ops_disp.dispatch(
+    from ad_guard_pilot.guardrails.hitl import HITLStore
+
+    hitl = HITLStore(tmp_path / "ledger.db", signing_secret="s" * 32)
+    hitl.create_checkpoint(
+        checkpoint_id="chk-ops-17",
+        plan_id="plan-ops-17",
+        tenant_id="spectrum",
+        requester_id="analyst-1",
+        approval_token="tok-ops-17-secret",
+    )
+    hitl.approve_and_resume(
+        checkpoint_id="chk-ops-17",
+        plan_id="plan-ops-17",
+        reviewer_id="controller-1",
+        approval_token="tok-ops-17-secret",
+    )
+    ops_disp_hitl = MCPDispatcher(
+        ledger_store=store, hitl_store=hitl, signing_secret="s" * 32, gateway_role="ops-gateway"
+    )
+    ops_tool = ops_disp_hitl.dispatch(
         {
             "jsonrpc": "2.0",
             "id": 17,
             "method": "tools/call",
-            "params": {"name": "execute_media_buy", "arguments": {"hitl_approved": True}},
+            "params": {"name": "execute_media_buy", "arguments": {"plan_id": "plan-ops-17"}},
         },
         principal=principal,  # type: ignore[arg-type]
     )
@@ -445,11 +464,11 @@ def test_connectors_horizon_acl_and_adk_tiering() -> None:
             gcs.query(
                 ConnectorQuery(
                     connector="gcs",
-                    client_id="tropical_smoothie_cafe",
+                    client_id="tropical_smoothie",
                     query_text="TSC",
-                    target_resource="gs://horizon-ad-briefs/tropical_smoothie_cafe/q4_brief.txt",
+                    target_resource="gs://horizon-ad-briefs/tropical_smoothie/q4_brief.txt",
                 ),
-                entitled_client_ids=("tropical_smoothie_cafe",),
+                entitled_client_ids=("tropical_smoothie",),
             )
         )
         == 1

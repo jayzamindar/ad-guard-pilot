@@ -9,6 +9,8 @@ import hmac
 import json
 import sqlite3
 import time
+from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
 
@@ -611,3 +613,128 @@ class LedgerStore:
         wal_path = Path(f"{self.db_path}-wal")
         if wal_path.exists() and wal_path.stat().st_size > WAL_AUTO_TRUNCATE_BYTES:
             self.checkpoint_wal("TRUNCATE")
+
+    def sum_24h_campaign_delta(
+        self,
+        *,
+        tenant_id: str,
+        client_id: str,
+        campaign_id: str,
+        now_ms: int | None = None,
+        conn: sqlite3.Connection | None = None,
+    ) -> Decimal:
+        """Sum absolute 24h budget-mutating deltas for (tenant_id, client_id, campaign_id)."""
+        ts_ms = now_ms if now_ms is not None else int(datetime.now(UTC).timestamp() * 1000)
+        cutoff_ms = ts_ms - (86_400 * 1000)
+        query = "SELECT canonical_payload FROM decision_ledger WHERE tenant_id = ? AND created_at_ms >= ?"
+        if conn is not None:
+            rows = conn.execute(query, (tenant_id, cutoff_ms)).fetchall()
+        else:
+            with contextlib.closing(self._connect_ro()) as ro_conn:
+                rows = ro_conn.execute(query, (tenant_id, cutoff_ms)).fetchall()
+
+        total = Decimal("0.00")
+        mutating_actions = {"REBALANCE_MICRO_BUDGET", "PROPOSE_BUDGET_SHIFT", "EXECUTE_MEDIA_BUY"}
+        for row in rows:
+            try:
+                payload = json.loads(str(row["canonical_payload"]))
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(payload, dict):
+                continue
+            if payload.get("quarantined", False):
+                continue
+            if payload.get("client_id") != client_id or payload.get("target_campaign_id") != campaign_id:
+                continue
+            if payload.get("action_type") not in mutating_actions:
+                continue
+            raw_delta = payload.get("delta_amount_usd")
+            if raw_delta is not None:
+                total += abs(Decimal(str(raw_delta)))
+        return total.quantize(Decimal("0.01"))
+
+    def append_budget_decision_atomic(
+        self,
+        *,
+        plan_id: str,
+        tenant_id: str,
+        client_id: str,
+        campaign_id: str,
+        delta_amount_usd: Decimal,
+        velocity_cap_usd: Decimal,
+        payload: dict[str, Any],
+        signing_secret: str,
+        now_ms: int | None = None,
+    ) -> tuple[bool, Decimal, LedgerEntry | None]:
+        """Atomically check rolling 24h velocity cap and append decision under FileLock + BEGIN IMMEDIATE."""
+        if not signing_secret:
+            raise ValueError("signing_secret must be non-empty")
+        if not tenant_id.strip():
+            raise ValueError("tenant_id must be non-empty")
+
+        ts_ms = now_ms if now_ms is not None else int(time.time() * 1000)
+        key_id = compute_key_id(signing_secret)
+        abs_delta = abs(delta_amount_usd).quantize(Decimal("0.01"))
+
+        with self._op_lock(), contextlib.closing(self._connect_rw()) as conn:
+            conn.execute("BEGIN IMMEDIATE;")
+            try:
+                prior_24h = self.sum_24h_campaign_delta(
+                    tenant_id=tenant_id,
+                    client_id=client_id,
+                    campaign_id=campaign_id,
+                    now_ms=ts_ms,
+                    conn=conn,
+                )
+                projected = (prior_24h + abs_delta).quantize(Decimal("0.01"))
+                if projected > velocity_cap_usd:
+                    conn.rollback()
+                    return False, prior_24h, None
+
+                canonical_str = canonical_json_bytes(payload).decode("utf-8")
+                tail = conn.execute("SELECT entry_hash FROM decision_ledger ORDER BY seq DESC LIMIT 1").fetchone()
+                prev_hash = str(tail["entry_hash"]) if tail is not None else GENESIS_HASH
+                entry_hash = hashlib.sha256(f"{prev_hash}:{canonical_str}".encode()).hexdigest()
+                entry_hmac = hmac.new(
+                    signing_secret.encode("utf-8"),
+                    entry_hash.encode("utf-8"),
+                    hashlib.sha256,
+                ).hexdigest()
+
+                cur = conn.execute(
+                    """
+                    INSERT INTO decision_ledger (
+                        plan_id, tenant_id, canonical_payload, prev_entry_hash,
+                        entry_hash, entry_hmac, hmac_key_id, created_at_ms
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        plan_id,
+                        tenant_id,
+                        canonical_str,
+                        prev_hash,
+                        entry_hash,
+                        entry_hmac,
+                        key_id,
+                        ts_ms,
+                    ),
+                )
+                seq = int(cur.lastrowid or 0)
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+
+        self._maybe_checkpoint_large_wal()
+        entry = LedgerEntry(
+            seq=seq,
+            plan_id=plan_id,
+            tenant_id=tenant_id,
+            canonical_payload=canonical_str,
+            prev_entry_hash=prev_hash,
+            entry_hash=entry_hash,
+            entry_hmac=entry_hmac,
+            hmac_key_id=key_id,
+            created_at_ms=ts_ms,
+        )
+        return True, prior_24h, entry

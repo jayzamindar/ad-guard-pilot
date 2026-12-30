@@ -1,6 +1,6 @@
 # Blueprint Production Readiness Report (`ad-guard-pilot`)
 
-> **Date:** 2026-12-30 | **Target Release:** `v1.0.0` | **Overall Score:** **100 / 100 — PASS (8/8 Pillars)**  
+> **Date:** 2026-12-30 | **Target Release:** `v1.0.1` | **Overall Score:** **100 / 100 — PASS (8/8 Pillars, Post-Forensic Remediation `FOR-AGP-01..13`)**  
 > **Scope:** HorizonOS Labs Media Campaign Operations & Agentic Buying Control Plane (`spectrum`, `sharkninja`, `tropical_smoothie`).
 
 ---

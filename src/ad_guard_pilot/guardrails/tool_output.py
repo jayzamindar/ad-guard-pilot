@@ -7,7 +7,7 @@ import unicodedata
 
 from pydantic import BaseModel, ConfigDict
 
-from ad_guard_pilot.reasoner.prompt_compiler import compile_untrusted_telemetry
+from ad_guard_pilot.reasoner.prompt_compiler import _ZERO_WIDTH_RE, compile_untrusted_telemetry
 
 _INDIRECT_INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"ignore\s+(?:all\s+)?previous\s+instructions", re.IGNORECASE),
@@ -53,8 +53,10 @@ def inspect_tool_output(
     sliding_window_history: list[str] | None = None,
 ) -> ToolOutputInspectionResult:
     """Inspect multi-turn history and tool return payload for injection & secret leaks."""
-    normalized_payload = unicodedata.normalize("NFKC", payload)
-    window_texts = [unicodedata.normalize("NFKC", item) for item in (sliding_window_history or [])[-5:]]
+    normalized_payload = _ZERO_WIDTH_RE.sub("", unicodedata.normalize("NFKC", payload))
+    window_texts = [
+        _ZERO_WIDTH_RE.sub("", unicodedata.normalize("NFKC", item)) for item in (sliding_window_history or [])[-5:]
+    ]
     combined_window = "\n".join([*window_texts, normalized_payload])
 
     quarantined = any(pattern.search(combined_window) for pattern in _INDIRECT_INJECTION_PATTERNS)

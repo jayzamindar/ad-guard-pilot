@@ -62,6 +62,14 @@ class TenantSemanticCache:
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=10.0)
         conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA busy_timeout=5000;")
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    def _connect_ro(self) -> sqlite3.Connection:
+        uri = f"{self.db_path.resolve().as_uri()}?mode=ro"
+        conn = sqlite3.connect(uri, uri=True, timeout=5.0)
+        conn.execute("PRAGMA busy_timeout=5000;")
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -199,7 +207,7 @@ class TenantSemanticCache:
         ts_ms = now_ms if now_ms is not None else int(time.time() * 1000)
         prompt_hash = hashlib.sha256(sanitize_untrusted_text(prompt).encode("utf-8")).hexdigest()
 
-        with contextlib.closing(self._connect()) as conn:
+        with contextlib.closing(self._connect_ro()) as conn:
             rows = conn.execute(
                 """
                 SELECT cache_id, prompt_hash, sanitized_prompt, embedding_json, response_json, risk_score
@@ -236,12 +244,6 @@ class TenantSemanticCache:
             return None
 
         cache_id = str(best_row["cache_id"])
-        with self._lock, contextlib.closing(self._connect()) as conn, conn:
-            conn.execute(
-                "UPDATE semantic_cache SET last_accessed_ms = ? WHERE cache_id = ?",
-                (ts_ms, cache_id),
-            )
-
         response_json = str(best_row["response_json"])
         fresh_sig = self._sign_response(
             tenant_id=tenant_id,
