@@ -1,0 +1,34 @@
+name: Terraform Plan (PR)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - "deploy/**"
+      - ".github/workflows/terraform-plan.yml"
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  terraform-plan:
+    name: Terraform Validate & Plan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate Terraform formatting and plan (if infra/ exists)
+        shell: bash
+        run: |
+          if [ -d "infra" ] && command -v terraform >/dev/null 2>&1; then
+            terraform -chdir=infra fmt -check -recursive
+            terraform -chdir=infra init -backend=false
+            terraform -chdir=infra validate
+            terraform -chdir=infra plan -no-color -input=false
+          else
+            echo "No infra/ Terraform root or terraform CLI configured yet; skipping plan."
+          fi

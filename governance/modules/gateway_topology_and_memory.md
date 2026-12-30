@@ -6,8 +6,8 @@
 1. **Read/Write Blast-Radius Separation:** Partition MCP tools across two logically isolated gateway boundaries:
    - **`read-gateway`:** Hosts read-only discovery, RAG retrieval, `MemoryService` recall, and pure-Python verification sandbox tools. Opens SQLite WAL in `mode=ro` (lock-free MVCC reads) and holds **zero** write-capable ERP/DB/cloud credentials.
    - **`ops-gateway`:** Hosts all state-mutating tools (`Risk >= 2`, Saga forward/compensator tools, PII re-hydration). Enforces Cedar `ALLOW`, `hitl_checkpoints` verification, `FileLock` + `BEGIN IMMEDIATE` writes, and `idempotency_key` deduplication.
-2. **Deployment Profile Adaptation (`{{MAX_MEMORY_MB}}MB` Golden Path vs. Multi-Container):**
-   - On the `{{MAX_MEMORY_MB}}MB` single-container Golden Path, run `read-gateway` and `ops-gateway` as isolated FastAPI/MCP routers or `RLIMIT_DATA`-bounded worker processes sharing `{{MAX_MEMORY_MB}}MB`.
+2. **Deployment Profile Adaptation (`2048MB` Golden Path vs. Multi-Container):**
+   - On the `2048MB` single-container Golden Path, run `read-gateway` and `ops-gateway` as isolated FastAPI/MCP routers or `RLIMIT_DATA`-bounded worker processes sharing `2048MB`.
    - In multi-container / Kubernetes profiles, deploy `read-gateway` and `ops-gateway` as separate pods/services with independent network policies and secret mounts.
 
 ## 2. Outbound Credential Brokering (Zero-Secret Agents) (`Task 5.13`)

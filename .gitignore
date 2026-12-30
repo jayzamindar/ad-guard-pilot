@@ -55,3 +55,6 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+
+# Added by enterprise-ai-agent-blueprint (--retrofit)
+*.db*

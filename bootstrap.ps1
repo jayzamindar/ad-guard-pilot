@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$ProjectId,
+    [ValidateSet("standard-cloud", "aws-free-tier", "azure-free-tier", "vertex-agent-engine")]
     [string]$DeployTarget = "standard-cloud",
     [string]$Orchestrator = "orchestrated",
     [string]$PrimaryModel = "gemini-3.8-flash-high",

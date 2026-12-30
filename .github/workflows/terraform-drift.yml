@@ -1,0 +1,28 @@
+name: Terraform Drift Detection
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  drift-check:
+    name: Detect Infrastructure Drift
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check Terraform drift (-detailed-exitcode)
+        shell: bash
+        run: |
+          if [ -d "infra" ] && command -v terraform >/dev/null 2>&1; then
+            terraform -chdir=infra init -input=false
+            terraform -chdir=infra plan -detailed-exitcode -no-color -input=false
+          else
+            echo "No infra/ Terraform root or terraform CLI configured yet; skipping drift check."
+          fi

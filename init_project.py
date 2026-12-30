@@ -26,7 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Final
 
-TEMPLATE_VERSION: Final[str] = "v1.9.3"
+TEMPLATE_VERSION: Final[str] = "v1.9.4"
 
 DOMAIN_PACK_FILES: Final[dict[str, str]] = {
     "finops": "finops_reference.md",
@@ -143,6 +143,13 @@ DEPLOY_TARGET_PROFILES: Final[dict[str, dict[str, Any]]] = {
     },
     "standard-cloud": {
         "label": "Standard Enterprise Cloud (AWS / Azure / Kubernetes)",
+        "guide": "Cloud_Deployment_Guide.md",
+        "max_memory_mb": 2048,
+        "memory_watch_mb": 1750,
+        "max_output_tokens": 8192,
+    },
+    "vertex-agent-engine": {
+        "label": "Vertex AI Agent Engine (Managed ReasoningEngine)",
         "guide": "Cloud_Deployment_Guide.md",
         "max_memory_mb": 2048,
         "memory_watch_mb": 1750,
@@ -352,7 +359,7 @@ def parse_arguments(repo_root: Path) -> ProjectConfig:
         type=str,
         choices=list(DEPLOY_TARGET_PROFILES.keys()),
         default=None,
-        help="Deployment environment profile (choices: standard-cloud, aws-free-tier, azure-free-tier; default: standard-cloud)",
+        help="Deployment environment profile (choices: standard-cloud, aws-free-tier, azure-free-tier, vertex-agent-engine; default: standard-cloud)",
     )
     parser.add_argument(
         "--orchestrator",
@@ -511,8 +518,9 @@ def parse_arguments(repo_root: Path) -> ProjectConfig:
             print("\nSelect Deployment Target Profile:")
             print("  1) standard-cloud  - Standard Enterprise Cloud (2048MB RAM, 8192 tokens) [Default]")
             print("  2) aws-free-tier   - AWS Free Tier t3.micro/t4g.small (512MB RAM, 4000 tokens)")
-            print("  3) azure-free-tier - Azure Free Tier App Service F1/Container Apps (1024MB RAM, 4000 tokens)")
-            choice = prompt_user("Enter choice (standard-cloud/aws-free-tier/azure-free-tier)", "standard-cloud").strip().lower()
+            print("  3) azure-free-tier     - Azure Free Tier App Service F1/Container Apps (1024MB RAM, 4000 tokens)")
+            print("  4) vertex-agent-engine - Vertex AI Agent Engine (2048MB RAM, 8192 tokens)")
+            choice = prompt_user("Enter choice (standard-cloud/aws-free-tier/azure-free-tier/vertex-agent-engine)", "standard-cloud").strip().lower()
             deploy_target = choice if choice in DEPLOY_TARGET_PROFILES else "standard-cloud"
         else:
             deploy_target = "standard-cloud"
@@ -607,8 +615,15 @@ def clone_governance_files(
         "bootstrap.ps1",
         "bootstrap.sh",
         "evals/golden_cases.json",
+        "evals/baseline_metrics.json",
         "docs/DISCOVERY_WORKSHOP_TEMPLATE.md",
         "docs/DAY1_OPERATIONS_RUNBOOK.md",
+        "docs/adr/ADR-0001-architecture-baseline.md",
+        "docs/DEVIATION_LOG.md",
+        ".github/workflows/terraform-plan.yml",
+        ".github/workflows/terraform-apply.yml",
+        ".github/workflows/terraform-drift.yml",
+        "deploy/vertex-agent-engine.yaml",
         "project_motion_architecture_demo/architecture_motion_studio.html",
         "project_motion_architecture_demo/README.md",
     ]
@@ -1257,6 +1272,9 @@ class _SkeletonContractProbe(BaseModel):
     observed_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
+_SkeletonContractProbe.model_rebuild(_types_namespace={{"Decimal": Decimal, "datetime": datetime}})
+
+
 def check_config_and_secrets(
     settings: Settings,
     *,
@@ -1423,6 +1441,7 @@ def _load_verify_skeleton() -> ModuleType:
     spec = importlib.util.spec_from_file_location("verify_skeleton", script_path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
 
@@ -1552,6 +1571,7 @@ def test_verify_skeleton_cli_main_exit_codes(
     monkeypatch.delenv("MCP_API_KEY", raising=False)
     monkeypatch.delenv("PLAN_SIGNING_SECRET", raising=False)
     monkeypatch.delenv("{config.env_prefix}_WEBHOOK_SECRET", raising=False)
+    monkeypatch.setattr(mod, "get_settings", lambda: Settings(_env_file=None))
 
     fail_code = mod.main(["--require-secrets"])
     fail_out = capsys.readouterr().out
@@ -1584,6 +1604,47 @@ def test_verify_skeleton_cli_main_exit_codes(
         (tests_dir, tests_dir / "test_shadow_and_skeleton.py", test_shadow_skeleton_content),
         (config.target_dir / "scripts", config.target_dir / "scripts" / "verify_skeleton.py", verify_skeleton_content),
         (docs_dir, docs_dir / "architecture_motion_studio.html", motion_redirect_content),
+        (
+            docs_dir / "adr",
+            docs_dir / "adr" / "ADR-0001-architecture-baseline.md",
+            (
+                f"# ADR-0001: Enterprise AI Agent Baseline Architecture\\n\\n"
+                f"- **Status:** Accepted\\n- **Governance Standard:** `{TEMPLATE_VERSION}`\\n\\n"
+                f"## Decision\\nEnforce 2-Tier Hub-and-Spoke governance, Pydantic v2 (`extra=\\\"forbid\\\", frozen=True`), "
+                f"`before_model_callback`/`after_model_callback` grounding, platform-injected OAuth/OIDC identity, "
+                f"and separate WIF Deploy vs. Runtime service accounts for {config.project_title}.\\n"
+            ),
+        ),
+        (
+            docs_dir,
+            docs_dir / "DEVIATION_LOG.md",
+            (
+                "# Architecture & Security Deviation Log (`docs/DEVIATION_LOG.md`)\\n\\n"
+                "| Deviation ID | Control / Module | Reason | Compensating Control | Approver | Expiry | Status |\\n"
+                "|---|---|---|---|---|---|---|\\n"
+                "| `DEV-000` | *Baseline* | *None* | *N/A* | *Principal Architect* | *N/A* | `CLOSED` |\\n"
+            ),
+        ),
+        (
+            config.target_dir / "evals",
+            config.target_dir / "evals" / "baseline_metrics.json",
+            (
+                '{\\n  "version": "1.9.4",\\n  "min_repeated_trials": 3,\\n'
+                '  "retrieval_thresholds": {"min_recall_at_k": 0.9, "min_mrr": 0.85, "max_acl_leakage_rate": 0.0},\\n'
+                '  "variance_thresholds": {"min_consistency_rate": 0.95, "min_schema_validity_rate": 1.0, '
+                '"max_p95_latency_ms": 3500.0, "max_token_cost_usd_per_case": 0.05}\\n}\\n'
+            ),
+        ),
+        (
+            config.target_dir / "deploy",
+            config.target_dir / "deploy" / "vertex-agent-engine.yaml",
+            (
+                f"apiVersion: aiplatform.googleapis.com/v1beta1\\nkind: ReasoningEngineConfig\\n"
+                f"metadata:\\n  name: {config.project_id}-agent-engine\\nspec:\\n  runtime: python3.13\\n"
+                f"  resources:\\n    memoryLimitMb: {config.max_memory_mb}\\n"
+                f"  healthCheck:\\n    livenessPath: /v1/health\\n    readinessPath: /v1/ready\\n"
+            ),
+        ),
         (prompts_dir, None, None),
         (skills_dir, skills_readme, skills_readme_content),
         (config.target_dir, project_map_file, project_map_content),
@@ -2798,8 +2859,15 @@ def main() -> None:
     for extra_text in (
         "QUICKSTART_INSTRUCTIONS.md",
         "evals/golden_cases.json",
+        "evals/baseline_metrics.json",
         "docs/DISCOVERY_WORKSHOP_TEMPLATE.md",
         "docs/DAY1_OPERATIONS_RUNBOOK.md",
+        "docs/adr/ADR-0001-architecture-baseline.md",
+        "docs/DEVIATION_LOG.md",
+        ".github/workflows/terraform-plan.yml",
+        ".github/workflows/terraform-apply.yml",
+        ".github/workflows/terraform-drift.yml",
+        "deploy/vertex-agent-engine.yaml",
         "project_motion_architecture_demo/architecture_motion_studio.html",
         "project_motion_architecture_demo/README.md",
     ):

@@ -1,7 +1,7 @@
-# {{PROJECT_TITLE}} (`{{PROJECT_ID}}`) — Interactive Architecture Motion Studio
+# Ad Guard Pilot (`ad-guard-pilot`) — Interactive Architecture Motion Studio
 
 > **Zero-Build, 100% Offline Architecture Visualizer**
-> Includes **View 1 (`{{PROJECT_TITLE}}` — 4-Act Guardrail Flight Simulator)** and **View 2 (`Enterprise AI Agent Blueprint v1.9.3` — 2-Tier Blueprint-to-Production Factory)** inside a single zero-scroll `100vh` HTML5/SVG studio (`external_cdn_refs: 0`).
+> Includes **View 1 (`Ad Guard Pilot` — 4-Act Guardrail Flight Simulator)** and **View 2 (`Enterprise AI Agent Blueprint v1.9.3` — 2-Tier Blueprint-to-Production Factory)** inside a single zero-scroll `100vh` HTML5/SVG studio (`external_cdn_refs: 0`).
 
 ---
 
@@ -40,7 +40,7 @@
 ## 3. View 2 · Tab D: Golden Path & Build Lifecycle
 
 Click **Tab D · Golden Path & Build Lifecycle** inside View 2 of [`architecture_motion_studio.html`](./architecture_motion_studio.html) to walk through:
-1. **6-Role Gold-Standard Assembly Line (Git Worktree Isolated):** Interactive SVG + role cards for `1. Memory` (`GEMINI.md` / `PROJECT_MAP.md`), `2. Orchestrator` (`CR-000` / `Enterprise_Blueprint.md`), `3. Worker` (`git worktree add ../{{PROJECT_ID}}-*`), `4. Verifier` (`ruff` / `mypy` / `pytest >=90%`), `5. Evals & Judge` (`evals/golden_cases.json`), and `6. Human Gate` (`AUDIT ONLY` / `SHADOW_MODE`).
-2. **Enterprise Delivery Gates Stepper (`Phase -1` → `Gate 5` → `Cutover`):** Fail-closed progression through `Phase -1` (`Business_Brief_Questions.md`), `Gate 0A` (`evals/golden_cases.json`), `Gate 0B` (`scripts/verify_skeleton.py`), `Phase 1..4` (`src/{{PACKAGE_NAME}}/`), `Gate 5` (`SHADOW_MODE=true`), and `Cutover` (`POLICY_MODE=ENFORCE`).
+1. **6-Role Gold-Standard Assembly Line (Git Worktree Isolated):** Interactive SVG + role cards for `1. Memory` (`GEMINI.md` / `PROJECT_MAP.md`), `2. Orchestrator` (`CR-000` / `Enterprise_Blueprint.md`), `3. Worker` (`git worktree add ../ad-guard-pilot-*`), `4. Verifier` (`ruff` / `mypy` / `pytest >=90%`), `5. Evals & Judge` (`evals/golden_cases.json`), and `6. Human Gate` (`AUDIT ONLY` / `SHADOW_MODE`).
+2. **Enterprise Delivery Gates Stepper (`Phase -1` → `Gate 5` → `Cutover`):** Fail-closed progression through `Phase -1` (`Business_Brief_Questions.md`), `Gate 0A` (`evals/golden_cases.json`), `Gate 0B` (`scripts/verify_skeleton.py`), `Phase 1..4` (`src/ad_guard_pilot/`), `Gate 5` (`SHADOW_MODE=true`), and `Cutover` (`POLICY_MODE=ENFORCE`).
 3. **Before vs. After Engineering Comparison Matrix:** Contrasts ad-hoc vibe coding (`QUARANTINE`) against the governed assembly line (`ENFORCE`) across Context & Memory, Scope & Handoff, Parallel Isolation, Verification & Math, and Release & Rollback.
-4. **Interactive Shadow-to-Production & FinOps Simulator:** Click **Scenario A — Routine Execution** (`GREEN #1b5e20`, `97%` confidence, `$0.004`, auto-promote), **Scenario B — Edge-Case Ambiguity** (`YELLOW #b26a00`, `81%` confidence, `$0.018`, hold in `SHADOW_MODE` / HITL), or **Scenario C — Prompt Injection / Runaway Loop** (`RED #c62828 / QUARANTINE #4a0007`, `max_session_token_budget` `500,000` breach / forbidden tool call, fail-closed circuit breaker + LIFO Saga rollback) synced with `src/{{PACKAGE_NAME}}/config.py` FinOps defaults.
+4. **Interactive Shadow-to-Production & FinOps Simulator:** Click **Scenario A — Routine Execution** (`GREEN #1b5e20`, `97%` confidence, `$0.004`, auto-promote), **Scenario B — Edge-Case Ambiguity** (`YELLOW #b26a00`, `81%` confidence, `$0.018`, hold in `SHADOW_MODE` / HITL), or **Scenario C — Prompt Injection / Runaway Loop** (`RED #c62828 / QUARANTINE #4a0007`, `max_session_token_budget` `500,000` breach / forbidden tool call, fail-closed circuit breaker + LIFO Saga rollback) synced with `src/ad_guard_pilot/config.py` FinOps defaults.

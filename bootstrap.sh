@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJECT_ID="${1:?Usage: ./bootstrap.sh <project-id> [deploy-target] [orchestrator] [--primary-model <model>] [--port <port>] [--domain-pack <finops|accounting-close>] [--retrofit] [--keep-bootstrap] [--brief-file <path>] [--idea <description>]}"
+PROJECT_ID="${1:?Usage: ./bootstrap.sh <project-id> [deploy-target: standard-cloud|aws-free-tier|azure-free-tier|vertex-agent-engine] [orchestrator] [--primary-model <model>] [--port <port>] [--domain-pack <finops|accounting-close>] [--retrofit] [--keep-bootstrap] [--brief-file <path>] [--idea <description>]}"
 shift
 DEPLOY_TARGET="standard-cloud"
 ORCHESTRATOR="orchestrated"

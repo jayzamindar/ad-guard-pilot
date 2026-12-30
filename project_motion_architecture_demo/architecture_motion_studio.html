@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{{PROJECT_TITLE}} — Executive Architecture Motion Studio</title>
+  <title>Ad Guard Pilot — Executive Architecture Motion Studio</title>
   <style>
     :root {
       --bg: #070b14;
@@ -1461,8 +1461,8 @@
     <header class="command-bar">
       <div class="brand-block">
         <div class="title-row">
-          <h1 id="brand-title">{{PROJECT_TITLE}} <code>(v1.0.0)</code></h1>
-          <a class="gh-badge" href="https://github.com/jayzamindar/{{PROJECT_ID}}" target="_blank" rel="noopener noreferrer">
+          <h1 id="brand-title">Ad Guard Pilot <code>(v1.0.0)</code></h1>
+          <a class="gh-badge" href="https://github.com/jayzamindar/ad-guard-pilot" target="_blank" rel="noopener noreferrer">
             GitHub
           </a>
           <a class="gh-badge" href="./README.md" target="_blank" rel="noopener noreferrer" title="Open Motion Studio Guide">
@@ -1478,7 +1478,7 @@
           <span class="proof-chip">Cedar forbid-wins</span>
           <span class="proof-chip">Deterministic Sandbox</span>
           <span class="proof-chip">LIFO Saga</span>
-          <span class="proof-chip">{{MAX_MEMORY_MB}}MB Non-Root</span>
+          <span class="proof-chip">2048MB Non-Root</span>
         </div>
       </div>
 
@@ -1645,7 +1645,7 @@
                     <div class="node-title">8. Cedar Policy Engine</div>
                     <span class="pill rule">[DETERMINISTIC RULE | Cedar]</span>
                   </div>
-                  <div class="node-sub">policies/{{DB_PREFIX}}_guard.cedar · Default-Deny, Forbid-Wins</div>
+                  <div class="node-sub">policies/ad_guard.cedar · Default-Deny, Forbid-Wins</div>
                 </div>
               </div>
             </div>
@@ -1698,7 +1698,7 @@
             </h3>
             <div class="why-line">Why it matters: Shows what this node does, why it exists, and its security guarantee.</div>
             <div class="kv-text" id="node-detail-text"></div>
-            <div class="why-line" style="color:#94a3b8;margin-top:2px;" title="{{MAX_OUTPUT_TOKENS}} tokens/call | 500k tokens/session runaway-loop breaker | $10.00/day emergency spend cap">Budget Tiers: <strong>{{MAX_OUTPUT_TOKENS}} tok/call</strong> · <strong>500k/session</strong> · <strong>$10/day</strong> spend cap</div>
+            <div class="why-line" style="color:#94a3b8;margin-top:2px;" title="8192 tokens/call | 500k tokens/session runaway-loop breaker | $10.00/day emergency spend cap">Budget Tiers: <strong>8192 tok/call</strong> · <strong>500k/session</strong> · <strong>$10/day</strong> spend cap</div>
           </div>
 
           <div class="sub-card">
@@ -1718,7 +1718,7 @@
             <h3>
               <span id="card-c-title">(c) Cedar Policy Verdict &amp; Hash</span>
               <span class="card-actions">
-                <span class="card-tag" id="card-c-tag">{{DB_PREFIX}}_guard.cedar</span>
+                <span class="card-tag" id="card-c-tag">ad_guard.cedar</span>
                 <button class="icon-btn" data-copy="cedar" type="button" title="Copy JSON">Copy</button>
                 <button class="icon-btn" data-expand="cedar" type="button" title="Expand JSON">Expand</button>
               </span>
@@ -1830,7 +1830,7 @@
             <div class="stage-box" data-stage="stage5">
               <div class="step-num"><span>Stage 5</span><span class="step-badge">[CI/CD SUPPLY CHAIN]</span></div>
               <div class="step-title">Hardened Non-Root Release</div>
-              <div class="step-desc">Py 3.13/3.14 CI (&gt;=90% cov), {{MAX_MEMORY_MB}}MB CIS 10001 container, SBOM + cosign.</div>
+              <div class="step-desc">Py 3.13/3.14 CI (&gt;=90% cov), 2048MB CIS 10001 container, SBOM + cosign.</div>
             </div>
           </div>
         </div>
@@ -1857,7 +1857,7 @@
               </div>
               <div class="module-card" data-v2key="mod_mcp">
                 <div class="m-title">3. MCP Servers &amp; Concurrency</div>
-                <div class="m-sub">Non-blocking stdio/SSE servers, SQLite WAL reads &amp; {{MAX_MEMORY_MB}}MB RAM ceiling.</div>
+                <div class="m-sub">Non-blocking stdio/SSE servers, SQLite WAL reads &amp; 2048MB RAM ceiling.</div>
               </div>
               <div class="module-card" data-v2key="mod_evals">
                 <div class="m-title">4. Failover, Evals &amp; Telemetry</div>
@@ -2004,7 +2004,7 @@
                 <div class="td-section-head">
                   <div>
                     <span class="td-section-title">1. 6-Role Gold-Standard Assembly Line (Git Worktree Isolated)</span>
-                    <span class="td-section-sub" style="margin-left: 8px;">Click any role or SVG node to inspect real {{PROJECT_TITLE}} files, commands &amp; rules</span>
+                    <span class="td-section-sub" style="margin-left: 8px;">Click any role or SVG node to inspect real Ad Guard Pilot files, commands &amp; rules</span>
                   </div>
                 </div>
                 <div class="td-svg-wrap">
@@ -2074,7 +2074,7 @@
                       <span class="td-role-name">3. Worker</span>
                       <span class="td-pill td-pill-green">WORKTREE</span>
                     </div>
-                    <div class="td-role-file">git worktree add ../{{PROJECT_ID}}-*</div>
+                    <div class="td-role-file">git worktree add ../ad-guard-pilot-*</div>
                     <div class="td-role-desc">Isolated branch build with 4-line Pre-Flight Safety Echo.</div>
                   </div>
                   <div class="td-role-card module-card" data-v2key="role_verifier" data-tdkey="role_verifier">
@@ -2129,7 +2129,7 @@
                   <div class="td-gate-card module-card" data-tl="green" data-v2key="gate_core_build" data-tdkey="gate_core_build">
                     <div class="td-gate-step">PHASE 1..4</div>
                     <div class="td-gate-title">Core &amp; Guardrails</div>
-                    <div class="td-gate-art">src/{{PACKAGE_NAME}}/</div>
+                    <div class="td-gate-art">src/ad_guard_pilot/</div>
                   </div>
                   <div class="td-gate-card module-card" data-tl="yellow" data-v2key="gate_5_shadow" data-tdkey="gate_5_shadow">
                     <div class="td-gate-step">GATE 5</div>
@@ -2148,14 +2148,14 @@
               <div class="td-section">
                 <div class="td-section-head">
                   <span class="td-section-title">3. Before vs. After Engineering Comparison</span>
-                  <span class="td-section-sub">Ad-Hoc Vibe Coding vs. {{PROJECT_TITLE}} Governed Gold-Standard Assembly Line</span>
+                  <span class="td-section-sub">Ad-Hoc Vibe Coding vs. Ad Guard Pilot Governed Gold-Standard Assembly Line</span>
                 </div>
                 <table class="td-matrix">
                   <thead>
                     <tr>
                       <th style="width: 22%;">Dimension</th>
                       <th style="width: 39%;">Before: Ad-Hoc Vibe Coding <span class="td-pill td-pill-quarantine">QUARANTINE</span></th>
-                      <th style="width: 39%;">After: {{PROJECT_TITLE}} Assembly Line <span class="td-pill td-pill-green">ENFORCE</span></th>
+                      <th style="width: 39%;">After: Ad Guard Pilot Assembly Line <span class="td-pill td-pill-green">ENFORCE</span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2221,7 +2221,7 @@
                   </div>
                 </div>
                 <div class="td-sim-readout" id="td-sim-readout">
-                  <span><strong>FinOps Defaults (<code>src/{{PACKAGE_NAME}}/config.py</code>):</strong> <code>max_session_token_budget=500,000</code> &middot; <code>daily_api_cost_limit_usd=$10.00</code> &middot; <code>max_agent_steps=12</code> &middot; <code>policy_mode=ENFORCE</code></span>
+                  <span><strong>FinOps Defaults (<code>src/ad_guard_pilot/config.py</code>):</strong> <code>max_session_token_budget=500,000</code> &middot; <code>daily_api_cost_limit_usd=$10.00</code> &middot; <code>max_agent_steps=12</code> &middot; <code>policy_mode=ENFORCE</code></span>
                   <span class="td-pill td-pill-green" id="td-sim-verdict-badge">SELECT SCENARIO</span>
                 </div>
               </div>
@@ -2320,17 +2320,17 @@
   </div>
 
   <script id="view1-domain-config" type="application/json">{
-  "projectTitle": "{{PROJECT_TITLE}}",
-  "projectId": "{{PROJECT_ID}}",
-  "packageName": "{{PACKAGE_NAME}}",
-  "dbPrefix": "{{DB_PREFIX}}",
+  "projectTitle": "Ad Guard Pilot",
+  "projectId": "ad-guard-pilot",
+  "packageName": "ad_guard_pilot",
+  "dbPrefix": "ad",
   "proofChips": [
     { "label": "Pytest >=90% Cov", "ok": true },
     { "label": "31/31 Evals", "ok": true },
     { "label": "Cedar forbid-wins", "ok": false },
     { "label": "Deterministic Sandbox", "ok": false },
     { "label": "LIFO Saga", "ok": false },
-    { "label": "{{MAX_MEMORY_MB}}MB Non-Root", "ok": false }
+    { "label": "2048MB Non-Root", "ok": false }
   ],
   "initialNarration": "Select any Act or click any of the 11 Nodes to inspect PII masking, deterministic verification, Cedar policy, and HMAC sealing.",
   "piiExamples": {
@@ -2371,7 +2371,7 @@
       "sub": "Coordinator -> Domain Specialist / Policy RAG / Saga Agents (A2ATaskEnvelope)",
       "what": "Coordinator -> Domain Specialist / Policy RAG / Saga Agents (A2ATaskEnvelope) via 3-tier cascade (Gemini 3.8 Flash -> OpenRouter -> <500ms Heuristics).",
       "why": "Bounds multi-agent A2A delegation and guarantees 100% continuity even during cloud LLM outages or RAM pressure.",
-      "invariant": "A2ATaskEnvelope (hop_count <= 5, attenuated_scopes), OpenAPI 3.0 responseSchema ({{MAX_OUTPUT_TOKENS}} token cap), {{MEMORY_WATCH_MB}}MB RSS drop."
+      "invariant": "A2ATaskEnvelope (hop_count <= 5, attenuated_scopes), OpenAPI 3.0 responseSchema (8192 token cap), 1750MB RSS drop."
     },
     "5": {
       "title": "5. Read-Gateway (mode=ro) + Hybrid RAG [MCP SERVER | Read-Only]",
@@ -2396,8 +2396,8 @@
     },
     "8": {
       "title": "8. Cedar Policy Engine",
-      "sub": "policies/{{DB_PREFIX}}_guard.cedar · Default-Deny, Forbid-Wins",
-      "what": "Evaluates policies/{{DB_PREFIX}}_guard.cedar against the verified plan and context.",
+      "sub": "policies/ad_guard.cedar · Default-Deny, Forbid-Wins",
+      "what": "Evaluates policies/ad_guard.cedar against the verified plan and context.",
       "why": "Externalizes authorization from prompts so compliance teams can audit and replay rules.",
       "invariant": "Default-deny, forbid-wins; bound to immutable SHA-256 policy_version_hash."
     },
@@ -2434,7 +2434,7 @@
       "maskedPayload": {
         "request_id": "req-2026-0420",
         "tenant_id": "enterprise-tenant-a",
-        "requester_id": "operator@{{PROJECT_ID}}.local",
+        "requester_id": "operator@ad-guard-pilot.local",
         "masked_fields": { "primary_id": "SENSITIVE_ID_****4821", "external_ref": "EXT_REF_****9012" },
         "metric_value": "420.00"
       },
@@ -2454,7 +2454,7 @@
       "steps": [
         { "node": 1, "text": "Step 1/9: Authenticated request passes 10MB streaming cap and NFKC normalization." },
         { "node": 2, "text": "Step 2/9: PII Token Vault masks raw identifiers into SENSITIVE_ID_****4821 before LLM access." },
-        { "node": 3, "text": "Step 3/9: Agent Registry Kill-Switch confirms {{PROJECT_ID}}-orchestrator is ACTIVE." },
+        { "node": 3, "text": "Step 3/9: Agent Registry Kill-Switch confirms ad-guard-pilot-orchestrator is ACTIVE." },
         { "node": 4, "text": "Step 4/9: Multi-Agent Coordinator dispatches bounded A2A task (hop=1 <= 5)." },
         { "node": 5, "text": "Step 5/9: Read-Gateway (mode=ro) queries FTS5/RRF (k=60) for grounded policy citation." },
         { "node": 6, "text": "Step 6/9: Bidirectional Tool-Output Guardrail verifies NFKC & zero injection tags." },
@@ -2514,7 +2514,7 @@
       "maskedPayload": {
         "request_id": "req-2026-hitl-12500",
         "tenant_id": "enterprise-tenant-a",
-        "requester_id": "operator@{{PROJECT_ID}}.local",
+        "requester_id": "operator@ad-guard-pilot.local",
         "masked_fields": { "primary_id": "SENSITIVE_ID_****4821" },
         "metric_value": "12500.00",
         "requires_reviewer_hitl": true
@@ -2556,7 +2556,7 @@
       "maskedPayload": {
         "request_id": "req-2026-dec-0810",
         "tenant_id": "enterprise-tenant-a",
-        "requester_id": "operator@{{PROJECT_ID}}.local",
+        "requester_id": "operator@ad-guard-pilot.local",
         "schema_boundary": "StrictModel (extra='forbid', frozen=True)",
         "validator": "_validate_strict_decimal -> StrictInvariantDecimal",
         "float_rejected": "0.1 + 0.2 = 0.30000000000000004 (ValueError)",
@@ -2603,9 +2603,9 @@
     "modalSub": "Why it matters: Verbatim Pydantic v2 StrictInvariantDecimal contracts & pure-Python verification sandbox."
   },
   "act4CodePayload": {
-    "card_b": "# src/{{PACKAGE_NAME}}/models/contracts.py\n_DECIMAL_SCALE = Decimal(\"0.01\")\n\n\ndef _validate_strict_decimal(value: Any) -> Decimal:\n    \"\"\"Reject IEEE-754 floats and booleans; accept exact Decimal, str, or int.\"\"\"\n    if isinstance(value, bool):\n        raise ValueError(\"Boolean values are not valid domain quantities\")\n    if isinstance(value, float):\n        raise ValueError(\"IEEE-754 float inputs are forbidden; use Decimal or string\")\n    if isinstance(value, Decimal):\n        parsed = value\n    elif isinstance(value, (str, int)):\n        try:\n            parsed = Decimal(str(value).strip())\n        except InvalidOperation as exc:\n            raise ValueError(f\"Invalid Decimal value: {value!r}\") from exc\n    else:\n        raise ValueError(f\"Unsupported numeric type: {type(value).__name__}\")\n\n    if not parsed.is_finite():\n        raise ValueError(\"Domain Decimal must be finite\")\n    return parsed\n\n\ndef quantize_fixed(value: Decimal) -> str:\n    \"\"\"Format a Decimal with fixed 2-decimal scale, banning Decimal.normalize().\"\"\"\n    return str(value.quantize(_DECIMAL_SCALE))\n\n\nStrictInvariantDecimal = Annotated[\n    Decimal,\n    BeforeValidator(_validate_strict_decimal),\n    PlainSerializer(quantize_fixed, return_type=str, when_used=\"json\"),\n]",
-    "card_c": "# src/{{PACKAGE_NAME}}/guardrails/sandbox.py\ndef verify_domain_invariants(items: Sequence[InvariantItem]) -> VerificationResult:\n    \"\"\"Verify expected_total == computed_total with exact Decimal('0.00') tolerance.\"\"\"\n    if len(items) < 2:\n        expected = sum((item.expected_value for item in items), Decimal(\"0.00\"))\n        computed = sum((item.computed_value for item in items), Decimal(\"0.00\"))\n        return VerificationResult(\n            verified=False,\n            expected_total=expected,\n            computed_total=computed,\n            drift=expected - computed,\n            item_count=len(items),\n            reason=\"Invariant verification requires at least 2 items\",\n        )\n\n    expected_total = sum((item.expected_value for item in items), Decimal(\"0.00\"))\n    computed_total = sum((item.computed_value for item in items), Decimal(\"0.00\"))\n    drift = expected_total - computed_total\n    is_verified = drift == Decimal(\"0.00\")\n\n    return VerificationResult(\n        verified=is_verified,\n        expected_total=expected_total,\n        computed_total=computed_total,\n        drift=drift,\n        item_count=len(items),\n        reason=\"Invariants verified\"\n        if is_verified\n        else f\"Invariant drift detected: drift={drift}\",\n    )\n\n# VerificationResult (JSON output — expected_total == computed_total)\n{\n  \"verified\": true,\n  \"expected_total\": \"14820.30\",\n  \"computed_total\": \"14820.30\",\n  \"drift\": \"0.00\",\n  \"item_count\": 2,\n  \"reason\": \"Invariants verified\"\n}",
-    "full_walkthrough": "# ==============================================================================\n# File: src/{{PACKAGE_NAME}}/models/contracts.py\n# ==============================================================================\n\"\"\"Strict Pydantic v2 data contracts for {{PROJECT_TITLE}}.\"\"\"\n\nfrom __future__ import annotations\n\nfrom datetime import UTC, datetime\nfrom decimal import Decimal, InvalidOperation\nfrom typing import Annotated, Any, Literal\n\nfrom pydantic import BaseModel, BeforeValidator, ConfigDict, Field, PlainSerializer\n\n_DECIMAL_SCALE = Decimal(\"0.01\")\n\n\ndef _validate_strict_decimal(value: Any) -> Decimal:\n    \"\"\"Reject IEEE-754 floats and booleans; accept exact Decimal, str, or int.\"\"\"\n    if isinstance(value, bool):\n        raise ValueError(\"Boolean values are not valid quantities\")\n    if isinstance(value, float):\n        raise ValueError(\"IEEE-754 float inputs are forbidden; use Decimal or string\")\n    if isinstance(value, Decimal):\n        parsed = value\n    elif isinstance(value, (str, int)):\n        parsed = Decimal(str(value).strip())\n    else:\n        raise ValueError(f\"Unsupported type: {type(value).__name__}\")\n    if not parsed.is_finite():\n        raise ValueError(\"Decimal must be finite\")\n    return parsed\n\n\ndef quantize_fixed(value: Decimal) -> str:\n    \"\"\"Format a Decimal with fixed 2-decimal scale, banning Decimal.normalize().\"\"\"\n    return str(value.quantize(_DECIMAL_SCALE))\n\n\nStrictInvariantDecimal = Annotated[\n    Decimal,\n    BeforeValidator(_validate_strict_decimal),\n    PlainSerializer(quantize_fixed, return_type=str, when_used=\"json\"),\n]\n\n\nclass StrictModel(BaseModel):\n    \"\"\"Base contract enforcing immutable, extra-forbidding Pydantic v2 schemas.\"\"\"\n\n    model_config = ConfigDict(extra=\"forbid\", frozen=True)\n"
+    "card_b": "# src/ad_guard_pilot/models/contracts.py\n_DECIMAL_SCALE = Decimal(\"0.01\")\n\n\ndef _validate_strict_decimal(value: Any) -> Decimal:\n    \"\"\"Reject IEEE-754 floats and booleans; accept exact Decimal, str, or int.\"\"\"\n    if isinstance(value, bool):\n        raise ValueError(\"Boolean values are not valid domain quantities\")\n    if isinstance(value, float):\n        raise ValueError(\"IEEE-754 float inputs are forbidden; use Decimal or string\")\n    if isinstance(value, Decimal):\n        parsed = value\n    elif isinstance(value, (str, int)):\n        try:\n            parsed = Decimal(str(value).strip())\n        except InvalidOperation as exc:\n            raise ValueError(f\"Invalid Decimal value: {value!r}\") from exc\n    else:\n        raise ValueError(f\"Unsupported numeric type: {type(value).__name__}\")\n\n    if not parsed.is_finite():\n        raise ValueError(\"Domain Decimal must be finite\")\n    return parsed\n\n\ndef quantize_fixed(value: Decimal) -> str:\n    \"\"\"Format a Decimal with fixed 2-decimal scale, banning Decimal.normalize().\"\"\"\n    return str(value.quantize(_DECIMAL_SCALE))\n\n\nStrictInvariantDecimal = Annotated[\n    Decimal,\n    BeforeValidator(_validate_strict_decimal),\n    PlainSerializer(quantize_fixed, return_type=str, when_used=\"json\"),\n]",
+    "card_c": "# src/ad_guard_pilot/guardrails/sandbox.py\ndef verify_domain_invariants(items: Sequence[InvariantItem]) -> VerificationResult:\n    \"\"\"Verify expected_total == computed_total with exact Decimal('0.00') tolerance.\"\"\"\n    if len(items) < 2:\n        expected = sum((item.expected_value for item in items), Decimal(\"0.00\"))\n        computed = sum((item.computed_value for item in items), Decimal(\"0.00\"))\n        return VerificationResult(\n            verified=False,\n            expected_total=expected,\n            computed_total=computed,\n            drift=expected - computed,\n            item_count=len(items),\n            reason=\"Invariant verification requires at least 2 items\",\n        )\n\n    expected_total = sum((item.expected_value for item in items), Decimal(\"0.00\"))\n    computed_total = sum((item.computed_value for item in items), Decimal(\"0.00\"))\n    drift = expected_total - computed_total\n    is_verified = drift == Decimal(\"0.00\")\n\n    return VerificationResult(\n        verified=is_verified,\n        expected_total=expected_total,\n        computed_total=computed_total,\n        drift=drift,\n        item_count=len(items),\n        reason=\"Invariants verified\"\n        if is_verified\n        else f\"Invariant drift detected: drift={drift}\",\n    )\n\n# VerificationResult (JSON output — expected_total == computed_total)\n{\n  \"verified\": true,\n  \"expected_total\": \"14820.30\",\n  \"computed_total\": \"14820.30\",\n  \"drift\": \"0.00\",\n  \"item_count\": 2,\n  \"reason\": \"Invariants verified\"\n}",
+    "full_walkthrough": "# ==============================================================================\n# File: src/ad_guard_pilot/models/contracts.py\n# ==============================================================================\n\"\"\"Strict Pydantic v2 data contracts for Ad Guard Pilot.\"\"\"\n\nfrom __future__ import annotations\n\nfrom datetime import UTC, datetime\nfrom decimal import Decimal, InvalidOperation\nfrom typing import Annotated, Any, Literal\n\nfrom pydantic import BaseModel, BeforeValidator, ConfigDict, Field, PlainSerializer\n\n_DECIMAL_SCALE = Decimal(\"0.01\")\n\n\ndef _validate_strict_decimal(value: Any) -> Decimal:\n    \"\"\"Reject IEEE-754 floats and booleans; accept exact Decimal, str, or int.\"\"\"\n    if isinstance(value, bool):\n        raise ValueError(\"Boolean values are not valid quantities\")\n    if isinstance(value, float):\n        raise ValueError(\"IEEE-754 float inputs are forbidden; use Decimal or string\")\n    if isinstance(value, Decimal):\n        parsed = value\n    elif isinstance(value, (str, int)):\n        parsed = Decimal(str(value).strip())\n    else:\n        raise ValueError(f\"Unsupported type: {type(value).__name__}\")\n    if not parsed.is_finite():\n        raise ValueError(\"Decimal must be finite\")\n    return parsed\n\n\ndef quantize_fixed(value: Decimal) -> str:\n    \"\"\"Format a Decimal with fixed 2-decimal scale, banning Decimal.normalize().\"\"\"\n    return str(value.quantize(_DECIMAL_SCALE))\n\n\nStrictInvariantDecimal = Annotated[\n    Decimal,\n    BeforeValidator(_validate_strict_decimal),\n    PlainSerializer(quantize_fixed, return_type=str, when_used=\"json\"),\n]\n\n\nclass StrictModel(BaseModel):\n    \"\"\"Base contract enforcing immutable, extra-forbidding Pydantic v2 schemas.\"\"\"\n\n    model_config = ConfigDict(extra=\"forbid\", frozen=True)\n"
   }
 }</script>
   <script>
@@ -2729,7 +2729,7 @@
         view2.classList.toggle("active", !isV1);
         if (brandTitle) {
           brandTitle.innerHTML = isV1
-            ? escapeHtml("{{PROJECT_TITLE}}") + " <code>(v1.0.0)</code>"
+            ? escapeHtml("Ad Guard Pilot") + " <code>(v1.0.0)</code>"
             : "Enterprise AI Agent Blueprint <code>(v1.9.3)</code>";
         }
         if (isV1) {
@@ -2869,7 +2869,7 @@
       setTimeout(renderBaseEdges, 50);
 
       // Act Definitions (loaded from #view1-domain-config)
-      var POLICY_HASH = hmacSha256Hex("{{PROJECT_ID}}-cedar-v1", "policies/{{DB_PREFIX}}_guard.cedar");
+      var POLICY_HASH = hmacSha256Hex("ad-guard-pilot-cedar-v1", "policies/ad_guard.cedar");
 
       var ACT4_PAYLOAD = VIEW1_CONFIG.act4CodePayload || {};
       var ACT4_CARD_B_CODE = ACT4_PAYLOAD.card_b || "";
@@ -3067,12 +3067,12 @@
         var act = ACTS[3];
         verdictPill.textContent = "HTTP 403: SoD VIOLATION";
         verdictPill.className = "verdict-pill deny";
-        narrationText.textContent = "403 SoD BLOCKED: operator@{{PROJECT_ID}}.local cannot approve their own high-risk action!";
+        narrationText.textContent = "403 SoD BLOCKED: operator@ad-guard-pilot.local cannot approve their own high-risk action!";
         updateInspector(act, 9, {
           decision: "DENY (HTTP 403)",
           policy_id: "forbid-sod-violation",
-          requester_id: "operator@{{PROJECT_ID}}.local",
-          reviewer_id: "operator@{{PROJECT_ID}}.local",
+          requester_id: "operator@ad-guard-pilot.local",
+          reviewer_id: "operator@ad-guard-pilot.local",
           reason: "Separation of Duties: reviewer_id must differ from requester_id"
         });
       }
@@ -3140,7 +3140,7 @@
           cardBTag.textContent = "pii_token_vault";
           cardBWhy.textContent = "Why it matters: Proves raw sensitive identifiers are tokenized before any LLM sees them.";
           cardCTitle.textContent = "(c) Cedar Policy Verdict & Hash";
-          cardCTag.textContent = "{{DB_PREFIX}}_guard.cedar";
+          cardCTag.textContent = "ad_guard.cedar";
           cardCWhy.textContent = "Why it matters: Deterministic Cedar rules decide ALLOW/DENY—never LLM self-policing.";
         }
 
@@ -3187,7 +3187,7 @@
           el: maskedBox
         },
         cedar: {
-          title: "(c) Cedar Policy Verdict & Hash — {{DB_PREFIX}}_guard.cedar",
+          title: "(c) Cedar Policy Verdict & Hash — ad_guard.cedar",
           sub: "Why it matters: Deterministic Cedar rules decide ALLOW/DENY—never LLM self-policing.",
           el: cedarBox
         },
@@ -3312,7 +3312,7 @@
           what: "One CLI command wires the chosen industry domain pack, replaces template placeholders, and blocks secrets/DBs from LLM context.",
           why: "Eliminates manual setup drift and guarantees .env keys or SQLite ledgers can never leak into AI prompts or Docker layers.",
           shields: "EBP-LH-003: --check-template parity (zero residual placeholder tokens)\nEBP-LH-004: .claudeignore / .cursorignore / .dockerignore secret firewalls\nGEM-LH-004: Clean single-domain-pack isolation",
-          code: "python init_project.py --project-id {{PROJECT_ID}} --scaffold-dirs\n# Hydrates {{PROJECT_ID}}, {{PACKAGE_NAME}}, port 8080\n# Installs .claudeignore + .cursorignore + .dockerignore\n# Verifies --check-template == 0 residual placeholders",
+          code: "python init_project.py --project-id ad-guard-pilot --scaffold-dirs\n# Hydrates ad-guard-pilot, ad_guard_pilot, port 8080\n# Installs .claudeignore + .cursorignore + .dockerignore\n# Verifies --check-template == 0 residual placeholders",
           full: "STAGE 2: init_project.py & SECRET FIREWALLS\n\nDeterministically scaffolds the repository for the approved domain pack and installs context firewalls."
         },
         stage3: {
@@ -3339,7 +3339,7 @@
           what: "Runs automated lint/type/coverage gates across Python 3.13/3.14 and ships a signed non-root read-only container.",
           why: "Delivers enterprise supply-chain security out of the box—with zero GPL dependencies, SPDX SBOM, and 1-click @sha256: rollback.",
           shields: "EBP-LH-021: 40-char SHA-pinned GitHub Actions + zero secrets in if:\nGEM-LH-041: CIS Non-Root UID 10001:10001 + --read-only + --cap-drop ALL\nGEM-LH-044: pip-audit + PEP 639 license gate + keyless cosign SBOM",
-          code: "ruff check src/ tests/ && mypy src/\npytest -q --cov=src/{{PACKAGE_NAME}} --cov-fail-under=90\nUSER 10001:10001 | read_only: true | cap_drop: ['ALL']\ncosign sign --yes ghcr.io/<org>/{{PROJECT_ID}}@sha256:...",
+          code: "ruff check src/ tests/ && mypy src/\npytest -q --cov=src/ad_guard_pilot --cov-fail-under=90\nUSER 10001:10001 | read_only: true | cap_drop: ['ALL']\ncosign sign --yes ghcr.io/<org>/ad-guard-pilot@sha256:...",
           full: "STAGE 5: MULTI-OS CI/CD & CIS NON-ROOT RELEASE"
         },
         mod_security: {
@@ -3362,8 +3362,8 @@
           tag: "Tier-2 #3 · mcp_and_concurrency.md",
           title: "3. MCP Servers & Concurrency",
           what: "Mandates dual-transport stdio/SSE MCP servers, SQLite WAL MVCC reads with FileLock writes, and POSIX RLIMIT_DATA memory ceilings.",
-          why: "Prevents SQLite lock contention, blocking event loops, and {{MAX_MEMORY_MB}}MB OOM crashes.",
-          shields: "GEM-LH-017: Lock-free MVCC reads + per-op FileLock inside asyncio.to_thread()\nGEM-LH-018: Graceful SSE drain (SSE_DRAIN_TIMEOUT_SEC) + wal_checkpoint(TRUNCATE)\nGEM-LH-020: POSIX RLIMIT_DATA + {{MEMORY_WATCH_MB}}MB RSS heuristic failover",
+          why: "Prevents SQLite lock contention, blocking event loops, and 2048MB OOM crashes.",
+          shields: "GEM-LH-017: Lock-free MVCC reads + per-op FileLock inside asyncio.to_thread()\nGEM-LH-018: Graceful SSE drain (SSE_DRAIN_TIMEOUT_SEC) + wal_checkpoint(TRUNCATE)\nGEM-LH-020: POSIX RLIMIT_DATA + 1750MB RSS heuristic failover",
           code: "PRAGMA journal_mode=WAL;\nPRAGMA wal_checkpoint(TRUNCATE);\n# Writes serialized via FileLock inside asyncio.to_thread()"
         },
         mod_evals: {
@@ -3380,7 +3380,7 @@
           what: "Enforces 40-char SHA-pinned GitHub Actions, @sha256: non-root Docker builds, cosign SBOM signing, and 1-click rollback scripts.",
           why: "Hardens the repository's CI/CD and container supply chain without manual security retrofits.",
           shields: "EBP-LH-021: 40-char SHA-pinned Node 24 actions + OIDC permissions\nEBP-LH-022: Zero secrets inside if: expressions\nGEM-LH-043: Dual-key PLAN_SIGNING_SECRET_PREVIOUS zero-downtime rotation",
-          code: "FROM python:3.13-slim@sha256:...\nUSER 10001:10001\n./deploy/{{PROJECT_ID}}-deploy.sh --rollback --tag v1.0.0"
+          code: "FROM python:3.13-slim@sha256:...\nUSER 10001:10001\n./deploy/ad-guard-pilot-deploy.sh --rollback --tag v1.0.0"
         },
         mod_tenancy: {
           tag: "Tier-2 #6 · tenancy_and_ledger.md",
@@ -3404,7 +3404,7 @@
           what: "Mandates externalized policies/*.cedar (default-deny, forbid-wins), offline trace-replay CLIs, pre-LLM PII vaults, and agent_registry.yaml kill-switches.",
           why: "Decouples authorization from Python code and enforces CI eval gates (pass_rate == 1.0).",
           shields: "GEM-LH-036: policies/*.cedar (default-deny, forbid-wins) + offline replay CLI\nGEM-LH-037: Pre-LLM PII tokenization + bidirectional tool-output guardrails\nGEM-LH-038: config/agent_registry.yaml emergency kill-switch + W3C traceparent",
-          code: "{{PROJECT_ID}} replay-policy --ledger data/{{DB_PREFIX}}_ledger.db\n# agent_registry.yaml status != ACTIVE -> immediate 503 block"
+          code: "ad-guard-pilot replay-policy --ledger data/ad_ledger.db\n# agent_registry.yaml status != ACTIVE -> immediate 503 block"
         },
         mod_saga: {
           tag: "Tier-2 #9 · saga_and_resilience.md",
@@ -3445,7 +3445,7 @@
           why: "Gives teams framework freedom without sacrificing strict type safety or bounded reasoning steps.",
           reusableContract: "Swaps domain connectors & Cedar materiality policies in < 60s without editing the Tier-1 kernel.",
           shields: "[Arch Shield] ARCH-01: Pydantic v2 ConfigDict(extra='forbid', frozen=True)\n[Arch Shield] ARCH-02: Every external tool wrapped in deterministic GuardrailEngine",
-          code: "python init_project.py --project-id {{PROJECT_ID}} --orchestrator orchestrated"
+          code: "python init_project.py --project-id ad-guard-pilot --orchestrator orchestrated"
         },
         arch_rag: {
           tag: "Arch 2 · Hybrid RAG",
@@ -3454,7 +3454,7 @@
           why: "Catches exact policy/clause codes that pure vector search misses—with zero extra vector-DB infrastructure.",
           reusableContract: "Swaps domain connectors & Cedar materiality policies in < 60s without editing the Tier-1 kernel.",
           shields: "[Arch Shield] RAG-01: Hybrid RRF (k=60) lexical + vector fusion inside SQLite FTS5\n[Arch Shield] RAG-02: NFKC normalization + char-offset citation check (UNGROUNDED_CITATION)",
-          code: "python init_project.py --project-id {{PROJECT_ID}} --orchestrator rag-mcp"
+          code: "python init_project.py --project-id ad-guard-pilot --orchestrator rag-mcp"
         },
         arch_splitmcp: {
           tag: "Arch 3 · Split MCP",
@@ -3481,7 +3481,7 @@
           why: "Auditors can inspect rules in plain Cedar and replay past decisions before deploying policy changes.",
           reusableContract: "Swaps domain connectors & Cedar materiality policies in < 60s without editing the Tier-1 kernel.",
           shields: "[Arch Shield] CEDAR-01: default-deny & forbid-wins evaluation\n[Arch Shield] CEDAR-02: Immutable SHA-256 policy_version_hash on every verdict",
-          code: "policies/{{DB_PREFIX}}_guard.cedar (default-deny, forbid-wins)"
+          code: "policies/ad_guard.cedar (default-deny, forbid-wins)"
         },
         arch_databricks: {
           tag: "Arch 6 · Databricks",
@@ -3499,7 +3499,7 @@
           why: "Demonstrates production-ready financial governance with zero penny drift and tamper-proof audit trails.",
           reusableContract: "Swaps domain connectors & Cedar materiality policies in < 60s without editing the Tier-1 kernel.",
           shields: "[Cedar Policy] >= $5,000 AJE requires Controller HITL (SoD != requester)\n[HITL & Saga] Decimal(strict=True) double-entry + LIFO reversal",
-          code: "python init_project.py --project-id {{PROJECT_ID}} --domain-pack accounting-close"
+          code: "python init_project.py --project-id ad-guard-pilot --domain-pack accounting-close"
         },
         ind_shipping: {
           tag: "Industry 2 · Logistics",
@@ -3508,7 +3508,7 @@
           why: "Swaps 1 domain pack to bring deterministic duty math and sanctions compliance to global freight.",
           reusableContract: "Swaps domain connectors & Cedar materiality policies in < 60s without editing the Tier-1 kernel.",
           shields: "[Cedar Policy] FORBID sanctioned entities/ports; Risk >= 3 routes to Broker HITL\n[HITL & Saga] HS Tariff FTS5 RAG + Decimal duty sandbox + shipment-hold Saga",
-          code: "python init_project.py --project-id {{PROJECT_ID}} --scaffold-dirs"
+          code: "python init_project.py --project-id ad-guard-pilot --scaffold-dirs"
         },
         ind_healthcare: {
           tag: "Industry 3 · Healthcare",
@@ -3517,7 +3517,7 @@
           why: "Prevents PHI leaks to external LLMs and enforces deterministic clinical safety floors.",
           reusableContract: "Swaps domain connectors & Cedar materiality policies in < 60s without editing the Tier-1 kernel.",
           shields: "[Cedar Policy] FORBID out-of-range dosage orders; Risk >= 3 requires Physician HITL\n[PII/PHI Vault] HIPAA PHI pre-LLM tokenization",
-          code: "python init_project.py --project-id {{PROJECT_ID}} --scaffold-dirs"
+          code: "python init_project.py --project-id ad-guard-pilot --scaffold-dirs"
         },
         ind_insurance: {
           tag: "Industry 4 · Insurance",
@@ -3526,7 +3526,7 @@
           why: "Eliminates reserve calculation errors and enforces fraud/subrogation rules deterministically.",
           reusableContract: "Swaps domain connectors & Cedar materiality policies in < 60s without editing the Tier-1 kernel.",
           shields: "[Cedar Policy] >= $5,000 reserve or fraud flag requires Senior Adjuster HITL (SoD)\n[HITL & Saga] Policy exclusion RAG + Decimal reserve math + LIFO payout reversal",
-          code: "python init_project.py --project-id {{PROJECT_ID}} --scaffold-dirs"
+          code: "python init_project.py --project-id ad-guard-pilot --scaffold-dirs"
         },
         ind_pharmacy: {
           tag: "Industry 5 · Pharmacy",
@@ -3535,7 +3535,7 @@
           why: "Protects patient safety with deterministic interaction blocks and a DEA-compliant append-only ledger.",
           reusableContract: "Swaps domain connectors & Cedar materiality policies in < 60s without editing the Tier-1 kernel.",
           shields: "[Cedar Policy] FORBID contraindicated Rx combinations; Schedule II+ requires Pharmacist HITL\n[PII/PHI Vault] HIPAA/DEA pre-LLM tokenization",
-          code: "python init_project.py --project-id {{PROJECT_ID}} --scaffold-dirs"
+          code: "python init_project.py --project-id ad-guard-pilot --scaffold-dirs"
         },
         ind_finops: {
           tag: "Industry 6 · FinOps",
@@ -3544,7 +3544,7 @@
           why: "The blueprint's default pack—prevents AI from downsizing live high-memory instances or deleting critical IAM roles.",
           reusableContract: "Swaps domain connectors & Cedar materiality policies in < 60s without editing the Tier-1 kernel.",
           shields: "[Cedar Policy] Risk >= 3 cluster resize FORBID without SRE JWT; EC2 >65% RAM & S3 >=128KB floors\n[HITL & Saga] SRE HITL approval + LIFO Terraform/CLI rollback",
-          code: "python init_project.py --project-id {{PROJECT_ID}} --domain-pack finops"
+          code: "python init_project.py --project-id ad-guard-pilot --domain-pack finops"
         },
         guard_7stage: {
           tag: "Guardrail 1 · Anti-Laziness",
@@ -3634,8 +3634,8 @@
           what: "Executes implementation inside an isolated git worktree branch after emitting the 4-line Pre-Flight Safety Echo.",
           why: "Keeps main clean and allows multiple workers to build independent modules concurrently without merge conflicts.",
           reusableContract: "GEMINI.md Sec 5 (Git Worktree Parallel Worker Protocol)",
-          shields: "[Pre-Flight Echo] Enforces Pydantic v2 (extra='forbid', frozen=True), encoding='utf-8', and >=90% coverage\n[Worktree Isolation] git worktree add ../{{PROJECT_ID}}-<task> -b feat/<task>",
-          code: "# Isolated Worker Lifecycle\ngit worktree add ../{{PROJECT_ID}}-step4 -b feat/step4\n# ... implement inside Exclusive Write Files ...\ngit worktree remove ../{{PROJECT_ID}}-step4"
+          shields: "[Pre-Flight Echo] Enforces Pydantic v2 (extra='forbid', frozen=True), encoding='utf-8', and >=90% coverage\n[Worktree Isolation] git worktree add ../ad-guard-pilot-<task> -b feat/<task>",
+          code: "# Isolated Worker Lifecycle\ngit worktree add ../ad-guard-pilot-step4 -b feat/step4\n# ... implement inside Exclusive Write Files ...\ngit worktree remove ../ad-guard-pilot-step4"
         },
         role_verifier: {
           tag: "Role 4 · Verifier",
@@ -3644,7 +3644,7 @@
           why: "Catches schema drift, type mismatches, and regressions immediately; 3 consecutive identical failures trigger the 3-Strike Anti-Loop breaker.",
           reusableContract: "GEMINI.md Sec 5 (Quiet Verification Gate & 3-Strike Circuit Breaker)",
           shields: "[Anti-Test-Cheating] Zero self-mocking of GuardrailEngine, Cedar, or Ledger\n[3-Strike Breaker] Halts infinite retry loops and logs RCA in Blueprint_Debug_Log.md",
-          code: "ruff check src/ tests/ && ruff format --check src/ tests/ && mypy src/ &&\npytest -q --tb=short --cov=src/{{PACKAGE_NAME}} --cov-report=term:skip-covered --cov-fail-under=90"
+          code: "ruff check src/ tests/ && ruff format --check src/ tests/ && mypy src/ &&\npytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90"
         },
         role_evals: {
           tag: "Role 5 · Evals & Judge",
@@ -3696,25 +3696,25 @@
           title: "Phase 1..4 · Core Build & Fail-Closed Guardrails",
           what: "Implements GuardrailEngine, Cedar policy evaluation, LIFO Saga rollback, Decimal verification sandbox, and SQLite WAL append-only ledger.",
           why: "Encapsulates every LLM output inside deterministic Python boundaries so AI can never bypass policy or math.",
-          reusableContract: "src/{{PACKAGE_NAME}}/guardrails/ & governance/modules/saga_and_resilience.md",
-          shields: "[Cedar Default-Deny] policies/{{DB_PREFIX}}_guard.cedar (forbid-wins)\n[Decimal Sandbox] Exact Decimal verification enforced in pure Python",
-          code: "# Core Guardrail Modules\nsrc/{{PACKAGE_NAME}}/guardrails/{engine,cedar,saga,sandbox,crypto,hitl}.py\nsrc/{{PACKAGE_NAME}}/ledger/store.py (SQLite WAL + BEFORE UPDATE/DELETE triggers)"
+          reusableContract: "src/ad_guard_pilot/guardrails/ & governance/modules/saga_and_resilience.md",
+          shields: "[Cedar Default-Deny] policies/ad_guard.cedar (forbid-wins)\n[Decimal Sandbox] Exact Decimal verification enforced in pure Python",
+          code: "# Core Guardrail Modules\nsrc/ad_guard_pilot/guardrails/{engine,cedar,saga,sandbox,crypto,hitl}.py\nsrc/ad_guard_pilot/ledger/store.py (SQLite WAL + BEFORE UPDATE/DELETE triggers)"
         },
         gate_5_shadow: {
           tag: "Gate 5 · Shadow Mode",
           title: "Gate 5 · Shadow Mode Cutover (SHADOW_MODE=true)",
-          what: "Runs {{PROJECT_TITLE}} asynchronously in SHADOW_MODE=true to record AI decisions, Cedar verdicts, latency, and token cost without mutating external systems.",
+          what: "Runs Ad Guard Pilot asynchronously in SHADOW_MODE=true to record AI decisions, Cedar verdicts, latency, and token cost without mutating external systems.",
           why: "Validates real-world accuracy and SLA compliance against historical/live traffic with zero blast radius.",
-          reusableContract: "GEMINI.md Sec 5 (Gate 5) & src/{{PACKAGE_NAME}}/config.py",
+          reusableContract: "GEMINI.md Sec 5 (Gate 5) & src/ad_guard_pilot/config.py",
           shields: "[Zero External Mutation] SHADOW_MODE=true blocks live external writes\n[Four Golden Signals] OTel tracks latency, traffic, errors, & saturation",
           code: "# .env Shadow Cutover\nENVIRONMENT=staging\nSHADOW_MODE=true\nPOLICY_MODE=LOG_ONLY  # or ENFORCE for dry-run verdict parity"
         },
         gate_live_cutover: {
           tag: "Live Cutover · Production",
           title: "Live Production Cutover (POLICY_MODE=ENFORCE)",
-          what: "Promotes {{PROJECT_TITLE}} to production with POLICY_MODE=ENFORCE, SHADOW_MODE=false, >=32-char secrets, and CIS 10001 non-root container.",
+          what: "Promotes Ad Guard Pilot to production with POLICY_MODE=ENFORCE, SHADOW_MODE=false, >=32-char secrets, and CIS 10001 non-root container.",
           why: "Guarantees fail-closed enforcement in production; validate_production_secrets() refuses startup if POLICY_MODE=LOG_ONLY or secrets are weak.",
-          reusableContract: "src/{{PACKAGE_NAME}}/config.py (validate_production_secrets)",
+          reusableContract: "src/ad_guard_pilot/config.py (validate_production_secrets)",
           shields: "[Fail-Closed Startup] POLICY_MODE=LOG_ONLY forbidden in production\n[Supply-Chain Hardened] Non-root uid=10001, @sha256 digest, cosign SBOM",
           code: "# Production Enforcement\nENVIRONMENT=production\nPOLICY_MODE=ENFORCE\nSHADOW_MODE=false\n# validate_production_secrets(settings) -> [] (0 errors)"
         },
@@ -3723,7 +3723,7 @@
           title: "Scenario A — Routine Execution (GREEN)",
           what: "Confidence 97% | Run Cost $0.004 | Shadow Drift 0.0% -> Verdict: AUTO-PROMOTE TO ENFORCE.",
           why: "Shadow parity matches human Reviewer decisions within FinOps limits ($0.004 << $10.00 daily_api_cost_limit_usd) and deterministic verification passes.",
-          reusableContract: "src/{{PACKAGE_NAME}}/config.py (policy_mode='ENFORCE', shadow_mode=False)",
+          reusableContract: "src/ad_guard_pilot/config.py (policy_mode='ENFORCE', shadow_mode=False)",
           shields: "[Traffic-Light GREEN #1b5e20] Confidence 97% (>=95% promotion threshold) & 0.0% Shadow Drift\n[FinOps OK] $0.004/run within max_session_token_budget=500,000 & daily_api_cost_limit_usd=$10.00",
           code: "# Scenario A Telemetry\nconfidence=0.97  run_cost_usd=0.004  shadow_drift=0.000\npolicy_mode='ENFORCE'  shadow_mode=False\nverdict='AUTO-PROMOTE TO ENFORCE'"
         },
@@ -3732,7 +3732,7 @@
           title: "Scenario B — Edge-Case Ambiguity (YELLOW)",
           what: "Confidence 81% | Run Cost $0.018 | Policy Ambiguity Flagged -> Verdict: HOLD IN SHADOW_MODE / ROUTE TO HITL.",
           why: "Prevents unverified edge-case mutations by holding execution in SHADOW_MODE=true and routing a signed hitl_checkpoints ticket to a human Reviewer.",
-          reusableContract: "src/{{PACKAGE_NAME}}/config.py (shadow_mode=True) & security_and_hitl.md (SoD)",
+          reusableContract: "src/ad_guard_pilot/config.py (shadow_mode=True) & security_and_hitl.md (SoD)",
           shields: "[Traffic-Light YELLOW #b26a00] Confidence 81% triggers HITL escalation\n[SoD] Approver != Proposer enforced on POST /v1/plans/{plan_id}/resume",
           code: "# Scenario B Telemetry\nconfidence=0.81  run_cost_usd=0.018  policy_ambiguity=True\nshadow_mode=True  hitl_checkpoint='PENDING_REVIEWER'\nverdict='HOLD IN SHADOW_MODE / ROUTE TO HITL'"
         },
@@ -3741,7 +3741,7 @@
           title: "Scenario C — Prompt Injection / Runaway Loop (RED / QUARANTINE)",
           what: "Token Budget Breached (max_session_token_budget=500,000) or Forbidden Tool Call -> Verdict: FAIL-CLOSED CIRCUIT BREAKER + LIFO SAGA ROLLBACK.",
           why: "Halts runaway loops and indirect prompt injections immediately, quarantining the session and executing compensating LIFO Saga rollbacks.",
-          reusableContract: "src/{{PACKAGE_NAME}}/config.py (max_session_token_budget=500_000, max_agent_steps=12, max_tool_calls_per_turn=6)",
+          reusableContract: "src/ad_guard_pilot/config.py (max_session_token_budget=500_000, max_agent_steps=12, max_tool_calls_per_turn=6)",
           shields: "[Traffic-Light RED #c62828 / QUARANTINE #4a0007] Cedar forbid-wins + circuit breaker\n[LIFO Saga Rollback] Compensates mutating steps via SAGA_COMPENSATE & logs immutable ledger",
           code: "# Scenario C Telemetry\ntoken_budget=500000 (BREACHED) | forbidden_tool_call=True\ncircuit_breaker='TRIPPED'  saga_action='LIFO_ROLLBACK'\nverdict='FAIL-CLOSED CIRCUIT BREAKER + LIFO SAGA ROLLBACK'"
         }
@@ -4085,7 +4085,7 @@
             { stage: "stage2", idx: 1, x: 348, tab: "tab-a", card: "mod_tenancy", cards: ["mod_tenancy", "mod_mcp"], text: "Stage 2: Scaffold Repo & Secret Firewalls — 1 CLI command wires domain pack & .claudeignore" },
             { stage: "stage3", idx: 2, x: 580, tab: "tab-a", card: "mod_gateway", cards: ["mod_rag", "mod_evals", "mod_gateway"], text: "Stage 3: Split-Tier AI Memory — Thin Tier-1 Kernel + 10 on-demand modules eliminate context rot" },
             { stage: "stage4", idx: 3, x: 812, tab: "tab-a", card: "mod_agentcore", cards: ["mod_security", "mod_databricks", "mod_agentcore", "mod_saga"], text: "Stage 4: 137 Loophole Shields + ScriptedAnswerLLM 31/31 Eval Gate + >=90% TDD Gate" },
-            { stage: "stage5", idx: 4, x: 1044, tab: "tab-a", card: "mod_packaging", cards: ["mod_packaging"], text: "Stage 5: Hardened Non-Root Release — Py 3.13/3.14 CI (>=90% cov), {{MAX_MEMORY_MB}}MB CIS 10001 + cosign" }
+            { stage: "stage5", idx: 4, x: 1044, tab: "tab-a", card: "mod_packaging", cards: ["mod_packaging"], text: "Stage 5: Hardened Non-Root Release — Py 3.13/3.14 CI (>=90% cov), 2048MB CIS 10001 + cosign" }
           ]
         },
         guard: {

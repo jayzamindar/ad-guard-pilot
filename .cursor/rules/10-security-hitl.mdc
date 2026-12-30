@@ -1,5 +1,5 @@
 ---
-description: Security, Cryptography, Prompt Isolation, Stateful HITL, and Domain Guardrail rules for {{PROJECT_ID}}.
+description: Security, Cryptography, Prompt Isolation, Stateful HITL, and Domain Guardrail rules for ad-guard-pilot.
 globs: ["src/**/guardrails/**", "src/**/models/**", "src/**/reasoner/**", "tests/**"]
 ---
 

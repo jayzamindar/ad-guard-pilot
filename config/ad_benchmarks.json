@@ -1,0 +1,26 @@
+{
+  "paid_search": {
+    "channel": "paid_search",
+    "max_cpa_usd": "45.00",
+    "min_roas": "3.00",
+    "default_micro_shift_pct": "10.00"
+  },
+  "paid_social": {
+    "channel": "paid_social",
+    "max_cpa_usd": "55.00",
+    "min_roas": "2.50",
+    "default_micro_shift_pct": "10.00"
+  },
+  "ctv": {
+    "channel": "ctv",
+    "max_cpa_usd": "75.00",
+    "min_roas": "2.00",
+    "default_micro_shift_pct": "5.00"
+  },
+  "display": {
+    "channel": "display",
+    "max_cpa_usd": "35.00",
+    "min_roas": "2.20",
+    "default_micro_shift_pct": "10.00"
+  }
+}

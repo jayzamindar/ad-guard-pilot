@@ -1,6 +1,6 @@
 # Forward Deployed Engineer (FDE) Discovery Workshop Template (`docs/DISCOVERY_WORKSHOP_TEMPLATE.md`)
 
-> **Project:** {{PROJECT_TITLE}} (`{{PROJECT_ID}}`) | **Standard:** Enterprise AI Agent Blueprint `v1.9.0`  
+> **Project:** Ad Guard Pilot (`ad-guard-pilot`) | **Standard:** Enterprise AI Agent Blueprint `v1.9.0`  
 > **Purpose:** Run a structured 45-minute stakeholder discovery workshop *before* Phase `-1` (`docs/BUSINESS_BRIEF.md`) so business KPIs, deterministic boundaries, and HITL governance are locked upfront.
 
 ---
@@ -33,7 +33,7 @@ flowchart LR
         A1 --> A2["2. Ad-Hoc Email Approvals"]
         A2 --> A3["3. Delayed System Posting & Audit Gaps"]
     end
-    subgraph ToBe["To-Be Governed Agentic Process ({{PROJECT_ID}})"]
+    subgraph ToBe["To-Be Governed Agentic Process (ad-guard-pilot)"]
         B0["0. Pre-LLM PII Tokenization & read-gateway"] --> B1["1. RAG Evidence Gate (RAG_INSUFFICIENT_EVIDENCE)"]
         B1 --> B2["2. Pure-Python Decimal Sandbox & Risk Score"]
         B2 -->|"Risk 1-2"| B3["3a. Cedar ALLOW -> ops-gateway + Saga"]

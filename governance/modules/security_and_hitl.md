@@ -8,12 +8,12 @@
    `json.dumps(plan.model_dump(mode="json", exclude={"plan_digest", "plan_signature"}), sort_keys=True, separators=(',', ':'), ensure_ascii=False)`
    Generic, non-sorted, or unconstrained serialization methods are strictly forbidden. Include `execution_payload` in the canonical HMAC payload hash.
 3. **Constant-Time Verification:** Verification of inbound signatures **MUST** exclusively use `hmac.compare_digest()` to prevent side-channel timing attacks. Dual-key rotation (`PLAN_SIGNING_SECRET` + `PLAN_SIGNING_SECRET_PREVIOUS`) is specified in [`packaging_and_release.md`](packaging_and_release.md).
-4. **Fail-Closed Secret Enforcement:** If `ENVIRONMENT=production` and `PLAN_SIGNING_SECRET` or `{{ENV_PREFIX}}_WEBHOOK_SECRET` is unconfigured, empty, or set to a default/synthetic value, the application **MUST** immediately fail closed with a `RuntimeError` during startup.
+4. **Fail-Closed Secret Enforcement:** If `ENVIRONMENT=production` and `PLAN_SIGNING_SECRET` or `AD_GUARD_PILOT_WEBHOOK_SECRET` is unconfigured, empty, or set to a default/synthetic value, the application **MUST** immediately fail closed with a `RuntimeError` during startup.
 5. **Request Idempotency & Deduplication Invariant:** Every remediation request and state mutation **MUST** accept and validate a unique monotonic `plan_id` / `idempotency_key`. Replayed or identical requests within the TTL window **MUST** return the existing cached signed plan without re-executing state mutations or generating duplicate ledger events.
 
 ## 2. Timing-Safe Multi-Transport Authentication & Dual-Layer 10MB Body Defense
 1. **Timing-Safe Auth & Log Redaction:** All incoming HTTP/SSE requests authenticate against `MCP_API_KEY` (or DB-backed `X-Principal-Key` per [`tenancy_and_ledger.md`](tenancy_and_ledger.md)) via `Authorization: Bearer <key>`, `X-API-Key: <key>`, or `?apiKey=<key>` using `hmac.compare_digest()`. If `ENVIRONMENT=production` or `REQUIRE_AUTH=true` and `MCP_API_KEY` is unset (and no active `api_principals` exist), fail closed with HTTP 401 Unauthorized. Register `SensitiveQueryParamFilter` on `uvicorn.access` to sanitize `apiKey=[^&\s"]+` to `apiKey=***`.
-2. **Dual-Layer 10MB (10,485,760 bytes) Payload Size Defense:** Across all FastAPI, SSE, and JSON-RPC transports within `{{MAX_MEMORY_MB}}MB` RAM:
+2. **Dual-Layer 10MB (10,485,760 bytes) Payload Size Defense:** Across all FastAPI, SSE, and JSON-RPC transports within `2048MB` RAM:
    - *Fast-Path Header Inspection:* If `Content-Length` is present and `> 10,485,760` bytes, reject immediately with HTTP 413 Payload Too Large / JSON-RPC error code `-32600`.
    - *Streaming Chunk Byte Counter:* For `Transfer-Encoding: chunked` or streaming requests lacking `Content-Length`, wrap the incoming stream in a streaming byte counter that terminates the connection and raises HTTP 413 the moment cumulative bytes exceed 10MB, before heap buffering.
 
@@ -31,3 +31,12 @@
    - Verify `hmac.compare_digest(sha256(token), approval_token_hash)`.
    - Execute the `hitl_checkpoints` CAS `UPDATE` (`SET consumed_at_ms = ? WHERE plan_id = ? AND checkpoint_id = ? AND approval_token_hash = ? AND consumed_at_ms IS NULL AND ? < expires_at_ms`, asserting `rowcount == 1`) + `ledger` `INSERT` inside one atomic `BEGIN IMMEDIATE` SQLite transaction under per-operation `filelock.FileLock` + `asyncio.to_thread()`. Periodically prune expired checkpoints.
 4. **Two-Stage HITL Lifecycle & Pre-LLM PII Tokenization (`v1.9.0`):** `PENDING_APPROVAL` queue items expire to `EXPIRED_VOIDED` after `24h` (`86400s`), and `REJECTED_WITH_FEEDBACK` revision loops cap at `MAX_HITL_REVISIONS=3` while preserving the `<= 300s` single-use `approval_token` execution TTL. Pre-LLM financial/PII tokenization (`pii_token_vault`) and `Decimal` canonical JSON rules are enforced per [`agentcore_and_policy.md`](agentcore_and_policy.md) Sec 7–8 and [`saga_and_resilience.md`](saga_and_resilience.md) Sec 3.
+
+## 5. Model Callbacks & Deterministic Grounding Verification (`v1.9.4`)
+1. **Standardized `before_model_callback` / `after_model_callback` Hooks:** Every LLM invocation **MUST** route through deterministic pre- and post-model callbacks:
+   - `before_model_callback`: Enforces `<untrusted_telemetry_data>` isolation, PII tokenization, and token/RAM ceiling checks prior to inference.
+   - `after_model_callback`: Deterministically cross-checks every numerical figure, `Decimal` currency/threshold amount, and factual entity claim in the model output against verified **tool call payloads** returned in the current session. Unsupported or fabricated figures **MUST** be withheld, corrected, or quarantined fail-closed (`quarantine_reason="UNGROUNDED_TOOL_CLAIM"`) before returning to the user.
+
+## 6. Platform-Injected Identity (Zero Prompt-Trust for Auth/Tenant IDs) (`v1.9.4`)
+1. **Verified OAuth/OIDC Claim Injection:** `user_id`, `role`, and `entitled_tenant_ids` **MUST** originate exclusively from verified platform OAuth/OIDC JWT claims (e.g., Google IAP / Identity Platform / Entra ID) or `api_principals` middleware (`X-Principal-Key`)—never from user prompts, freeform chat text, or LLM-generated tool arguments.
+2. **Tool-Argument Identity Stripping:** Any `user_id`, `role`, `tenant_id`, or `entitled_tenant_ids` parameter emitted by an LLM in a tool call **MUST** be discarded/overwritten deterministically by `GuardrailEngine` with the verified platform session identity prior to Cedar and connector execution.

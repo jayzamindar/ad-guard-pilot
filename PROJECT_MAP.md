@@ -9,9 +9,9 @@
 - `Blueprint_Debug_Log.md` & `AUDIT_REMEDIATION_LOG.md` - `137/137` loophole registry (`67 GEM-LH + 70 EBP-LH`), `CR-XXX`, & FinOps ledger.
 - `README.md`, `README_TEMPLATE.md`, `CHEATSHEET_TEMPLATE.md`, `QUICKSTART_INSTRUCTIONS.md`, `INTERVIEW.md`, `BUILD_PROMPT.md` - Docs & Phase `-1..12` replay ledger.
 - `modular_prompt.md` - 7-section PromptOps registry (`Refine Prompt:`, Autopilot, `AUDIT ONLY`, `CR-GUARD`, Runtime, Red-Team, `Enhance Template:`).
-- `init_project.py`, `bootstrap.ps1`, `bootstrap.sh`, `.pre-commit-config.yaml`, `pyproject.toml`, `evals/golden_cases.json`, `tests/test_init_project.py`, `.github/workflows/ci.yml`.
+- `init_project.py`, `bootstrap.ps1`, `bootstrap.sh`, `.pre-commit-config.yaml`, `pyproject.toml`, `uv.lock`, `.env.example`, `evals/golden_cases.json`, `tests/test_init_project.py`, `.github/workflows/ci.yml`.
 - `project_motion_architecture_demo/architecture_motion_studio.html` & `README.md` - Offline HTML5/SVG Motion Studio (View 1 + View 2 Tab D Golden Path & Shadow/FinOps Simulator).
-- `docs/Business_Brief_Questions.md`, `docs/DISCOVERY_WORKSHOP_TEMPLATE.md`, `docs/DAY1_OPERATIONS_RUNBOOK.md` & `Forensics.md` - Phase `-1` Q&A (`CR-000`), FDE discovery, Day-1 ops, & `AUDIT ONLY` report.
+- `docs/Business_Brief_Questions.md`, `docs/DISCOVERY_WORKSHOP_TEMPLATE.md`, `docs/DAY1_OPERATIONS_RUNBOOK.md`, `docs/adr/`, `docs/DEVIATION_LOG.md` & `Forensics.md` - Phase `-1` Q&A (`CR-000`), FDE discovery, Day-1 ops, ADRs, Deviation Log, & `AUDIT ONLY` report.
 
 ## Tier-2 Modules (`governance/modules/`) & Domain Pack (`governance/domains/`)
 - `governance/modules/README.md` - Tier-2 module & domain pack index.
@@ -25,10 +25,14 @@
 - `governance/modules/agentcore_and_policy.md` - `policies/*.cedar` (`POLICY_MODE`, trace-replay CLI), Progressive Tool Disclosure (`K=2..3`), bidirectional guardrails, `24h` HITL/`<=300s` token, `pii_token_vault`, `RAG_INSUFFICIENT_EVIDENCE`, & `agent_registry.yaml` kill-switch.
 - `governance/modules/saga_and_resilience.md` - LIFO Saga compensating rollback + append-only `decision_ledger`, per-`(tenant_id, session_id)` rate limits/step caps, & `Decimal`-only math + verification sandbox.
 - `governance/modules/gateway_topology_and_memory.md` - Split `read-gateway`/`ops-gateway`, JIT credential brokering, `A2ATaskEnvelope` (`hop_count <= 5`, `attenuated_scopes`), & `(tenant_id, user_id, agent_id)` `MemoryService`.
+- `governance/modules/gcp_adk_and_connectors.md` - Google ADK (`LlmAgent`/`SequentialAgent`/`ParallelAgent`/`AgentTool`), Vertex Agent Engine, BigQuery/Cloud SQL `pgvector`/GCS/Vertex Search/M365 connectors, & Flash→Pro/Claude escalation.
+- `governance/modules/terraform_gitops.md` - Separate WIF Deploy vs. Runtime service accounts, Terraform `plan`-on-PR, `apply`-on-merge, & drift detection.
 - `governance/domains/finops_reference.md` & `governance/domains/accounting_close_reference.md` - Swappable `[DOMAIN REFERENCE]` packs (`finops` & `accounting-close` CloseGuard AI).
 
-## Scaffold Target Layout (`src/{{PACKAGE_NAME}}/`) & Skills (`skills/`)
-- `config.py`, `models/`, `guardrails/`, `heuristics/`, `reasoner/`, `ledger/`, `mcp/`, `observability.py`, `cli.py`, `skills/<skill_name>/SKILL.md`.
+## Scaffold Target Layout (`src/ad_guard_pilot/`) & Skills (`skills/`) — Phase 4 Complete
+- `config.py`, `models/` (`actions.py`, `telemetry.py`, `plans.py`, `audit.py`), `guardrails/` (`risk_scorer.py`, `quarantine.py`, `tool_output.py`, `pii_vault.py`, `crypto.py`, `cedar.py`, `hitl.py`, `saga.py`, `engine.py`), `heuristics/` (`engine.py`, `catalog.py`, `rules.py`), `reasoner/` (`client.py`, `openrouter.py`, `prompt_compiler.py`, `schema.py`, `skills.py`, `callbacks.py`), `rag/` (`retriever.py`, `semantic_cache.py`), `ledger/` (`store.py`), `mcp/` (`server_stdio.py`, `server_sse.py`), `observability.py`, `cli.py`.
+- `config/ad_benchmarks.json`, `policies/ad_guard.cedar`, `prompts/modules/` (`system_core.md`, `fallback_parser.md`), & `skills/campaign_pacing/SKILL.md`.
+- `tests/`: `test_schemas.py`, `test_cli_check_env.py`, `test_shadow_and_skeleton.py`, `test_v194_scaffolding.py`, `test_reasoner.py`, `test_heuristics.py`, `test_guardrails.py`.
 - `tests/`: `test_schemas.py`, `test_heuristics.py`, `test_reasoner.py`, `test_mcp.py`, `test_ledger.py`, `test_phase9_hardening.py`, `test_deploy_manifests.py`, `test_shadow_and_skeleton.py`.
 - `scripts/verify_skeleton.py` - Gate 0B walking-skeleton plumbing validator (`SHADOW_MODE` / `Gate 5` in `config.py`).
 

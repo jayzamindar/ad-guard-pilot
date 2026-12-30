@@ -4,11 +4,11 @@
 
 ## 1. 3-Tier LLM Cascade, Cost/RAM Circuit Breakers & `<think>` Stripping
 1. **3-Tier Resilience Cascade:**
-   - **Primary:** Gemini (model ID from `GEMINI_MODEL_NAME`, default `gemini-3.8-flash-high`) with exponential backoff + full jitter (3 attempts on HTTP 429/503), dynamic `thinkingConfig.thinkingBudget` (default `2048`), and `maxOutputTokens={{MAX_OUTPUT_TOKENS}}`.
+   - **Primary:** Gemini (model ID from `GEMINI_MODEL_NAME`, default `gemini-3.8-flash-high`) with exponential backoff + full jitter (3 attempts on HTTP 429/503), dynamic `thinkingConfig.thinkingBudget` (default `2048`), and `maxOutputTokens=8192`.
    - **Secondary:** OpenRouter/OpenAI-compatible client (e.g., `openrouter/qwen-2.5-coder-32b-instruct`), automatically stripping `<think>...</think>` internal reasoning tags and markdown code fences before JSON decoding.
    - **Tertiary:** Deterministic Heuristics engine executing offline rules (100% offline CI/CD uptime).
 2. **Total Exception Cascade Guarantee:** Wrap Primary reasoning in an exhaustive exception handler capturing `httpx.TimeoutException`, `httpx.HTTPStatusError`, `json.JSONDecodeError`, `pydantic.ValidationError`, Protobuf parsing errors, empty/null outputs, and RAM watchdog triggers—logging telemetry and cascading cleanly to Secondary, then Tertiary, with zero unhandled crashes.
-3. **RAM Ceiling Watchdog:** If active context graphs and token buffers risk breaching `{{MEMORY_WATCH_MB}}MB` (85–88% of `{{MAX_MEMORY_MB}}MB` RAM), proactively drop the active reasoning round and fall back to Secondary or Tertiary engines.
+3. **RAM Ceiling Watchdog:** If active context graphs and token buffers risk breaching `1750MB` (85–88% of `2048MB` RAM), proactively drop the active reasoning round and fall back to Secondary or Tertiary engines.
 4. **LLM Session Token & API Cost Circuit Breaker:** Track cumulative prompt/completion tokens and estimated USD spend across turns. If cumulative session tokens exceed `MAX_SESSION_TOKEN_BUDGET` (default `500,000`) or daily spend breaches `DAILY_API_COST_LIMIT_USD` (default `$10.00`), trip the circuit breaker immediately, halt frontier LLM calls, log an alert, and fall back to Tertiary Deterministic Heuristics. Layer per-`(tenant_id, session_id)` token-bucket rate limits, `MAX_AGENT_STEPS`, and downstream tool circuit breakers per [`saga_and_resilience.md`](saga_and_resilience.md) Sec 2.
 
 ## 2. OpenAPI 3.0 Strict Schema Sanitization (`ALLOWED_GEMINI_FIELDS`)
@@ -27,6 +27,8 @@ When binding Pydantic v2 schemas to Gemini `generationConfig.responseSchema`:
 ## 4. Golden Evals, Trajectory Assertions, Parallel Grids & LLM-as-a-Judge
 1. **Deterministic `ScriptedAnswerLLM` Harness (`evals/golden_cases.json`):** Support offline `ScriptedAnswerLLM` mocks, multi-step **trajectory assertions** (`expected_trajectory`, `expected_tool_args`, `forbidden_tools`), **parallel parameter-grid benchmarks** across Primary vs. Secondary vs. Tertiary exporting a comparison scorecard (`DataFrame`/Markdown table & JSON comparing `pass_rate`, `trajectory_accuracy`, `p95_latency_ms`, and `token_cost_usd`), and an **LLM-as-a-Judge 1–5 rubric** (*Tool Selection Accuracy*, *Citation Groundedness*, *Policy Adherence*) in Phase 12 adversarial audits.
 2. **Cross-Model Red-Team Loop:** Submit schemas, prompts, guardrails, and docs to secondary frontier models during Phase 12; convert every confirmed finding into an automated regression test in `tests/` before release.
+3. **Decoupled Retrieval Quality vs. Answer Quality Evaluation (`v1.9.4`):** Measure retrieval quality (**Recall@K**, **MRR / NDCG@K**, and **ACL Permission-Leakage Rate == 0.0** verifying unauthorized tenant/group documents are never retrieved) independently from end-to-end LLM answer faithfulness and citation groundedness.
+4. **Non-Determinism Variance Testing (`N >= 3`) & Baseline Regression Gate (`v1.9.4`):** Execute `N >= 3` repeated trials per golden case on live/staging model runs (`EVAL_REPEATED_TRIALS >= 3`) to measure output consistency, schema/format validity rate, latency P95 variance, and token cost variance against a stored versioned baseline (`evals/baseline_metrics.json`). Block promotion if consistency drops below threshold or P95 latency/cost regresses beyond tolerance.
 
 ## 5. OpenTelemetry Four Golden Signals & Audit Log Quotas
 1. **Resource Teardown:** Explicitly invoke `.shutdown()` on OpenTelemetry `TracerProvider` and `MeterProvider` instances in test fixture teardowns.
@@ -38,11 +40,11 @@ When binding Pydantic v2 schemas to Gemini `generationConfig.responseSchema`:
 | **Latency** | p50, p95, p99 request duration | p99 `> 3500 ms` (AI), `> 500 ms` (Rules) | Scale compute / inspect backoff |
 | **Traffic** | Requests/sec, active SSE streams | Sudden `10x` surge | Rate limit enforcement |
 | **Errors** | HTTP 4xx / 5xx error budget | `> 0.1%` error rate over 5 min | Inspect error logs / failover |
-| **Saturation** | Memory ceiling (`{{MAX_MEMORY_MB}}MB`) | `> {{MEMORY_WATCH_MB}} MB` (85–88%) | Trigger GC / drop active round |
+| **Saturation** | Memory ceiling (`2048MB`) | `> 1750 MB` (85–88%) | Trigger GC / drop active round |
 | **Payload Size** | Incoming request body bytes | Request `> 10 MB` | Reject with HTTP 413 / `-32600` |
 | **Ledger Health** | SQLite WAL file size | `*.db-wal > 50 MB` | Run `PRAGMA wal_checkpoint(TRUNCATE)` |
 | **Disk Storage** | `audit_logs/` disk usage | `> 500 MB` or file age `> 30 d` | Trigger log rotation & prune |
-| **AI Tokens** | `thinkingBudget` vs. output | Output `> {{MAX_OUTPUT_TOKENS}}` tokens | Enforce token ceiling / inspect loop |
+| **AI Tokens** | `thinkingBudget` vs. output | Output `> 8192` tokens | Enforce token ceiling / inspect loop |
 | **Cascade Rate** | Primary → Secondary → Tertiary | Fallback `> 2.0%` of requests | Check Gemini API quotas / status |
 | **Security** | 401 Auth / HMAC / `UNGROUNDED_CITATION` | `> 5` auth fails/min or `> 0` HMAC fails | Block IP / trigger security incident |
 
@@ -56,6 +58,6 @@ When binding Pydantic v2 schemas to Gemini `generationConfig.responseSchema`:
 ## 7. Golden Path Delivery Gates (`Gate 0A`, `Gate 0B`, `Gate 5`) & Git Worktree Parallelism
 1. **Gate 0A (Edge-Case & Golden Dataset Sign-Off):** Lock stakeholder edge cases, risk tiers, expected trajectories, and forbidden tools into `evals/golden_cases.json` + `tests/test_golden_evals.py` before Phase 1 scaling.
 2. **Gate 0B (Walking Skeleton & Plumbing Validation):** Validate IAM/secrets, gateway config, OpenTelemetry spans, and fail-closed Pydantic v2 contracts (`extra="forbid", frozen=True`) end-to-end via `scripts/verify_skeleton.py` (`run_skeleton_checks`).
-3. **Gate 5 (Shadow Mode Cutover):** Run asynchronously with `SHADOW_MODE=true` (`shadow_mode: bool = False` in `src/{{PACKAGE_NAME}}/config.py`) alongside `POLICY_MODE` to log AI decisions, confidence scores, latency, and FinOps cost without mutating external systems prior to live cutover. When `settings.shadow_mode` is `True`, `GuardrailEngine` / `ops-gateway` **MUST** log the simulated decision, confidence score, and token cost while short-circuiting all external write/mutation tools (returning `SHADOW_AUDIT_ONLY`).
-4. **Git Worktree Parallel Worker Protocol:** Isolate each parallel worker in a dedicated git worktree (`git worktree add ../{{PROJECT_ID}}-<task> -b feat/<task>`), declare explicit `Exclusive Write Files` vs. `Read-Only Reference Files` in parallel 5-Part Handoffs, reserve `PROJECT_MAP.md` and `AUDIT_REMEDIATION_LOG.md` for single-Orchestrator ownership, and require passing `ruff`/`mypy`/`pytest` + an `AUDIT ONLY` diff check before merging and removing the worktree.
+3. **Gate 5 (Shadow Mode Cutover):** Run asynchronously with `SHADOW_MODE=true` (`shadow_mode: bool = False` in `src/ad_guard_pilot/config.py`) alongside `POLICY_MODE` to log AI decisions, confidence scores, latency, and FinOps cost without mutating external systems prior to live cutover. When `settings.shadow_mode` is `True`, `GuardrailEngine` / `ops-gateway` **MUST** log the simulated decision, confidence score, and token cost while short-circuiting all external write/mutation tools (returning `SHADOW_AUDIT_ONLY`).
+4. **Git Worktree Parallel Worker Protocol:** Isolate each parallel worker in a dedicated git worktree (`git worktree add ../ad-guard-pilot-<task> -b feat/<task>`), declare explicit `Exclusive Write Files` vs. `Read-Only Reference Files` in parallel 5-Part Handoffs, reserve `PROJECT_MAP.md` and `AUDIT_REMEDIATION_LOG.md` for single-Orchestrator ownership, and require passing `ruff`/`mypy`/`pytest` + an `AUDIT ONLY` diff check before merging and removing the worktree.
 

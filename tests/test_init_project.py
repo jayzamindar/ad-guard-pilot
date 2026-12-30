@@ -14,6 +14,14 @@ import init_project
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
+pytestmark = [
+    pytest.mark.master_template,
+    pytest.mark.skipif(
+        not (Path(__file__).resolve().parents[1] / "README_TEMPLATE.md").exists(),
+        reason="Master template files absent in bootstrapped child repository",
+    ),
+]
+
 
 def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
@@ -212,10 +220,49 @@ def test_v190_modules_domain_pack_discovery_and_evals(tmp_path: Path) -> None:
     """v1.9.1 modules, accounting-close domain pack isolation, discovery workshop, guardrails, and EVAL-024..030 are wired."""
     assert init_project.TEMPLATE_VERSION == "v1.9.3"
     for mod_name, tokens in (
-        ("agentcore_and_policy.md", ("default-deny", "forbid-wins", "POLICY_MODE", "EXPIRED_VOIDED", "pii_token_vault", "RAG_INSUFFICIENT_EVIDENCE")),
-        ("saga_and_resilience.md", ("idempotency_key", "SAGA_COMPENSATE", "SAGA_DEAD_LETTER", "MAX_AGENT_STEPS", "Decimal", ".quantize(", "Decimal.normalize()", "verify_double_entry_balance")),
-        ("gateway_topology_and_memory.md", ("read-gateway", "ops-gateway", "A2ATaskEnvelope", "hop_count <= 5", "attenuated_scopes", "(tenant_id, user_id, agent_id)")),
-        ("evals_and_observability.md", ("Build-Time Token Efficiency, Phase Budget Watchdog & Global Model Anti-Drift Guardrails", "> 25%", "prompt-cache")),
+        (
+            "agentcore_and_policy.md",
+            (
+                "default-deny",
+                "forbid-wins",
+                "POLICY_MODE",
+                "EXPIRED_VOIDED",
+                "pii_token_vault",
+                "RAG_INSUFFICIENT_EVIDENCE",
+            ),
+        ),
+        (
+            "saga_and_resilience.md",
+            (
+                "idempotency_key",
+                "SAGA_COMPENSATE",
+                "SAGA_DEAD_LETTER",
+                "MAX_AGENT_STEPS",
+                "Decimal",
+                ".quantize(",
+                "Decimal.normalize()",
+                "verify_double_entry_balance",
+            ),
+        ),
+        (
+            "gateway_topology_and_memory.md",
+            (
+                "read-gateway",
+                "ops-gateway",
+                "A2ATaskEnvelope",
+                "hop_count <= 5",
+                "attenuated_scopes",
+                "(tenant_id, user_id, agent_id)",
+            ),
+        ),
+        (
+            "evals_and_observability.md",
+            (
+                "Build-Time Token Efficiency, Phase Budget Watchdog & Global Model Anti-Drift Guardrails",
+                "> 25%",
+                "prompt-cache",
+            ),
+        ),
     ):
         mod_path = REPO_ROOT / "governance" / "modules" / mod_name
         assert mod_path.exists(), f"Missing {mod_name}"
@@ -286,7 +333,9 @@ def test_step3_shadow_mode_skeleton_and_motion_studio(tmp_path: Path) -> None:
 
     redirect_stub = target / "docs" / "architecture_motion_studio.html"
     assert redirect_stub.exists()
-    assert "../project_motion_architecture_demo/architecture_motion_studio.html" in redirect_stub.read_text(encoding="utf-8")
+    assert "../project_motion_architecture_demo/architecture_motion_studio.html" in redirect_stub.read_text(
+        encoding="utf-8"
+    )
 
     studio_html = target / "project_motion_architecture_demo" / "architecture_motion_studio.html"
     assert studio_html.exists()
@@ -370,7 +419,15 @@ def test_fix_step_a_child_pyproject_secrets_env_and_sys_path(tmp_path: Path) -> 
     assert 'name = "ledger-guard-svc"' in py_text
     assert '"pydantic>=2.0"' in py_text
     assert '"pydantic-settings>=2.0"' in py_text
-    for dev_pkg in ("ruff>=", "mypy>=", "pytest>=", "pytest-asyncio>=", "pytest-cov>=", "pytest-timeout>=", "pre-commit>="):
+    for dev_pkg in (
+        "ruff>=",
+        "mypy>=",
+        "pytest>=",
+        "pytest-asyncio>=",
+        "pytest-cov>=",
+        "pytest-timeout>=",
+        "pre-commit>=",
+    ):
         assert dev_pkg in py_text, f"Missing dev dependency {dev_pkg}"
     assert 'asyncio_mode = "auto"' in py_text
     assert 'asyncio_default_fixture_loop_scope = "function"' in py_text
@@ -494,12 +551,21 @@ def test_fix_step_c_anti_skip_shadow_day1_and_137_loopholes(tmp_path: Path) -> N
     day1_runbook = target / "docs" / "DAY1_OPERATIONS_RUNBOOK.md"
     assert day1_runbook.exists()
     day1_text = day1_runbook.read_text(encoding="utf-8")
-    for token in ("ops-guard-svc", "ops_guard_svc", "QUARANTINED", "PLAN_SIGNING_SECRET_PREVIOUS", "verify_ledger_chain()", "replay-policy"):
+    for token in (
+        "ops-guard-svc",
+        "ops_guard_svc",
+        "QUARANTINED",
+        "PLAN_SIGNING_SECRET_PREVIOUS",
+        "verify_ledger_chain()",
+        "replay-policy",
+    ):
         assert token in day1_text
     assert not re.findall(init_project.UNREPLACED_TOKEN_PATTERN, day1_text)
 
     # 5. 137/137 (67 GEM-LH + 70 EBP-LH) cross-propagation sync
-    studio_html = (REPO_ROOT / "project_motion_architecture_demo" / "architecture_motion_studio.html").read_text(encoding="utf-8")
+    studio_html = (REPO_ROOT / "project_motion_architecture_demo" / "architecture_motion_studio.html").read_text(
+        encoding="utf-8"
+    )
     assert "137/137" in studio_html
     assert "67 GEM-LH + 70 EBP-LH" in studio_html
     assert "130/130" not in studio_html
@@ -552,5 +618,3 @@ def test_sentinel_mcp_prefix_exempt_from_residual_audit(tmp_path: Path) -> None:
     ok, msgs = init_project.audit_generated_files({"GEMINI.md": "MCP Prefix: sentinel://"}, other_cfg)
     assert not ok
     assert any("Residual template token 'sentinel://'" in m for m in msgs)
-
-

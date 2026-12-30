@@ -1,0 +1,26 @@
+{
+  "version": "1.9.4",
+  "min_repeated_trials": 3,
+  "retrieval_thresholds": {
+    "min_recall_at_k": 0.9,
+    "min_mrr": 0.85,
+    "max_acl_leakage_rate": 0.0
+  },
+  "variance_thresholds": {
+    "min_consistency_rate": 0.95,
+    "min_schema_validity_rate": 1.0,
+    "max_p95_latency_ms": 3500.0,
+    "max_token_cost_usd_per_case": 0.05
+  },
+  "baseline_metrics": {
+    "pass_rate": 1.0,
+    "trajectory_accuracy": 1.0,
+    "recall_at_k": 1.0,
+    "mrr": 1.0,
+    "acl_leakage_rate": 0.0,
+    "consistency_rate": 1.0,
+    "schema_validity_rate": 1.0,
+    "p95_latency_ms": 250.0,
+    "token_cost_usd": 0.0
+  }
+}

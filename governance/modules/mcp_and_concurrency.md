@@ -9,11 +9,11 @@
 
 ## 2. Authenticated Server-Sent Events Transport (`SSE`) & API Versioning
 1. **Versioned Routes & Protocol Negotiation:** Expose `/v1/sse`, `/v1/messages`, `/v1/health`, and `/v1/ready` alongside root backward-compatibility aliases (`/sse`, `/messages`, `/health`, `/ready`). During MCP `initialize`, negotiate `protocolVersion` (e.g., `"2024-11-05"`), rejecting incompatible protocol major versions with JSON-RPC error code `-32602`.
-2. **Resources & Prompts Namespace:** All MCP resource URIs **MUST** use `{{MCP_URI_PREFIX}}://...` (e.g., `{{MCP_URI_PREFIX}}://audit/ledger`, `{{MCP_URI_PREFIX}}://policies/risk-matrix`, `{{MCP_URI_PREFIX}}://runbooks/waste-audit`). Enforce tenant-scoped URI filtering per [`tenancy_and_ledger.md`](tenancy_and_ledger.md).
+2. **Resources & Prompts Namespace:** All MCP resource URIs **MUST** use `ad://...` (e.g., `ad://audit/ledger`, `ad://policies/risk-matrix`, `ad://runbooks/waste-audit`). Enforce tenant-scoped URI filtering per [`tenancy_and_ledger.md`](tenancy_and_ledger.md).
 3. **Graceful Shutdown & Bounded Drainage:** Register async `SIGTERM` and `SIGINT` handlers that stop accepting new requests, drain active `/sse` streams with a bounded `SSE_DRAIN_TIMEOUT_SEC` (`15s`, strictly `<= stop_grace_period - 10s`) cancelling stalled streams on timeout, and unconditionally execute `PRAGMA wal_checkpoint(TRUNCATE);` before process exit.
 
 ## 3. Optional Agent2Agent (A2A) Interoperability Standard
-1. **Architectural Boundary:** **MCP connects agents to tools and data (`{{MCP_URI_PREFIX}}://...`); A2A connects agents to peer agents.**
+1. **Architectural Boundary:** **MCP connects agents to tools and data (`ad://...`); A2A connects agents to peer agents.**
 2. **Perimeter & SSRF/Cycle Defense:** When multi-agent mesh delegation is enabled, expose read-only `/.well-known/agent.json` (`AgentCard`) and authenticated `/v1/a2a/tasks` enforcing `hmac.compare_digest()` auth, canonical JSON HMAC-SHA256 payload sealing, `<= 300s` anti-replay TTL, and 10MB streaming body ceiling. Enforce outbound SSRF URL validation (blocking RFC 1918 private IPs, loopback `127.0.0.0/8`, link-local `169.254.169.254` metadata endpoints, and non-HTTPS schemes in `ENVIRONMENT=production`) plus `delegation_depth` (unified and bounded via `A2ATaskEnvelope.hop_count` `0 <= hop_count <= 5` in [`gateway_topology_and_memory.md`](gateway_topology_and_memory.md)) and `visited_agents` cycle detection.
 
 ## 4. SQLite WAL MVCC Concurrency, Async Offloading & Schema Migrations
@@ -23,4 +23,4 @@
 4. **Idempotent Schema Versioning:** Track `PRAGMA user_version` on startup and execute schema mutations strictly via idempotent version-incrementing migrations inside a write transaction. Unversioned `CREATE TABLE IF NOT EXISTS` mutations bypassing version checks are strictly forbidden.
 
 ## 5. POSIX Isolated Worker Memory Ceiling (`RLIMIT_DATA` + Physical RSS)
-For POSIX child-process document/artifact workers, mandate `resource.RLIMIT_DATA` (with `getrlimit` hard-limit clamping) plus explicit physical RSS checks (`psutil` / `/proc/self/statm`) instead of `RLIMIT_AS`, so 64-bit Linux virtual `mmap` allocations never trigger false `MemoryError` hangs in CI or containers within `{{MAX_MEMORY_MB}}MB`.
+For POSIX child-process document/artifact workers, mandate `resource.RLIMIT_DATA` (with `getrlimit` hard-limit clamping) plus explicit physical RSS checks (`psutil` / `/proc/self/statm`) instead of `RLIMIT_AS`, so 64-bit Linux virtual `mmap` allocations never trigger false `MemoryError` hangs in CI or containers within `2048MB`.

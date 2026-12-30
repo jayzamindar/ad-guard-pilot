@@ -13,7 +13,7 @@
 ## 2. Progressive Tool Disclosure (Anti-Context Bloat) (`Task 5.12`)
 1. **MCP Gateway Tool-Discovery Router:** Never dump the full catalog of MCP tool JSON schemas into the LLM system prompt when the tool registry exceeds `3` tools.
 2. **Hybrid Tool Indexing (`SQLite FTS5` + Cosine Similarity):**
-   - Index registered MCP tool names, descriptions, and capability tags in `SQLite FTS5` + normalized embedding vectors (within the `{{MAX_MEMORY_MB}}MB` RAM ceiling).
+   - Index registered MCP tool names, descriptions, and capability tags in `SQLite FTS5` + normalized embedding vectors (within the `2048MB` RAM ceiling).
    - On each reasoning turn, retrieve and inject only the **top `K = 2..3`** relevant tool schemas (respecting the caller's `agent_registry.yaml` allowlist and Cedar `permit` scope) into `responseSchema` / tool definitions—cutting prompt token bloat and tool-selection hallucinations.
 
 ## 3. Stateful Multi-Turn & Bidirectional Tool-Output Guardrails (`Task 3.13`)
@@ -35,13 +35,13 @@
 ## 5. Correlated Cross-Tier OpenTelemetry & CI Eval Regression Gate (`Task 11.6`)
 1. **End-to-End W3C Trace & Session Propagation:**
    - Propagate W3C `traceparent` headers and a correlation `session_id` across every boundary: Tier-1 Orchestrator / A2A (`/.well-known/agent.json`, `/v1/a2a/tasks`) -> MCP Gateway (`Cedar` check + tool router) -> Tier-2 MCP / Databricks SQL calls -> `decision_ledger`.
-   - Emit structured span attributes (`session_id`, `agent_id`, `tenant_id`, `policy_version_hash`, `cedar_decision`, `selected_tools_count`) via `src/{{PACKAGE_NAME}}/observability.py`.
+   - Emit structured span attributes (`session_id`, `agent_id`, `tenant_id`, `policy_version_hash`, `cedar_decision`, `selected_tools_count`) via `src/ad_guard_pilot/observability.py`.
 2. **Zero-Tolerance CI Eval Regression Gate (`evals/golden_cases.json`):**
    - CI (`tests/` + `ScriptedAnswerLLM`) **MUST** fail the build if `pass_rate < 1.0` or `trajectory_accuracy < 1.0` across `evals/golden_cases.json` (including Cedar `forbid-wins` denials, tool-output indirect prompt-injection quarantines, and `QUARANTINED` agent kill-switch rejections).
 
 ## 6. `POLICY_MODE=ENFORCE | LOG_ONLY` Shadow Mode & Offline Trace Replay (`Task 11.7`)
 1. **Shadow Mode Safety Guard:** Support `POLICY_MODE=ENFORCE | LOG_ONLY` (default `ENFORCE`) for non-production Cedar policy rollouts, logging would-be `POLICY_FORBIDDEN` decisions with `policy_version_hash` to `decision_ledger`. **Fail-Closed Production Rule:** If `ENVIRONMENT=production` and `POLICY_MODE=LOG_ONLY`, fail closed at startup (`RuntimeError` in `check-env`) so Cedar enforcement is never silently disabled in production.
-2. **Offline `decision_ledger` Trace-Replay CLI:** Provide an offline CLI (`{{PROJECT_ID}} replay-policy --policy-file <path>`) opening `decision_ledger` strictly read-only (`mode=ro`) to evaluate historical decisions against candidate `policies/*.cedar` rules without mutating production ledger rows.
+2. **Offline `decision_ledger` Trace-Replay CLI:** Provide an offline CLI (`ad-guard-pilot replay-policy --policy-file <path>`) opening `decision_ledger` strictly read-only (`mode=ro`) to evaluate historical decisions against candidate `policies/*.cedar` rules without mutating production ledger rows.
 
 ## 7. Two-Stage HITL Lifecycle (`24h` Review Queue + `<= 300s` Execution Token) (`Task 4.10`)
 1. **Review-Queue Wait Window (`24h` TTL):** `PENDING_APPROVAL` rows in `hitl_checkpoints` may remain queued for human triage up to `HITL_QUEUE_TTL_SEC=86400` (`24h`) before transitioning automatically to `EXPIRED_VOIDED` (never auto-approved).

@@ -29,5 +29,5 @@ In multi-round evaluation or deliberation loops, stakeholder votes and state map
 - **Pricing Catalog & `CatalogNotFoundError`:** Look up On-Demand hourly rates in `config/instance_mappings.json` and compute monthly savings via `(curr_rate - tgt_rate) * 730.0`. If `config/instance_mappings.json` is missing, unreadable, or fails schema validation, raise `CatalogNotFoundError` and route immediately to the Tertiary Deterministic Heuristics engine—forbidding silent `$0.0` defaults.
 
 ## 4. Reference Package & MCP Resource Mapping (Phases 2, 4, 5, 9)
-- **Domain Modules (`src/{{PACKAGE_NAME}}/`):** `models/telemetry.py` (EC2, RDS, S3, EBS, EIP), `guardrails/iam_policy.py`, `heuristics/{ec2,rds,s3,ebs,eip}_rules.py`, `prompts/modules/{ec2,rds,s3,ebs_eip,guardrails_iam,mcp_runbooks}`.
-- **Reference MCP Tools & Resources:** `analyze_infrastructure_waste`, `generate_remediation_plan`, `get_finops_audit_summary`, and `{{MCP_URI_PREFIX}}://config/instance-mappings`.
+- **Domain Modules (`src/ad_guard_pilot/`):** `models/telemetry.py` (EC2, RDS, S3, EBS, EIP), `guardrails/iam_policy.py`, `heuristics/{ec2,rds,s3,ebs,eip}_rules.py`, `prompts/modules/{ec2,rds,s3,ebs_eip,guardrails_iam,mcp_runbooks}`.
+- **Reference MCP Tools & Resources:** `analyze_infrastructure_waste`, `generate_remediation_plan`, `get_finops_audit_summary`, and `ad://config/instance-mappings`.

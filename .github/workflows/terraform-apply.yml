@@ -1,0 +1,57 @@
+name: Terraform Apply (Merge & Promote)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - "deploy/**"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  apply-dev:
+    name: Apply (dev)
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Terraform Apply (dev)
+        shell: bash
+        run: |
+          if [ -d "infra" ] && command -v terraform >/dev/null 2>&1; then
+            terraform -chdir=infra init -input=false
+            terraform -chdir=infra apply -auto-approve -input=false -var="environment=dev"
+          else
+            echo "No infra/ Terraform root or terraform CLI configured yet; skipping apply."
+          fi
+
+  apply-staging:
+    name: Promote (staging)
+    needs: apply-dev
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Terraform Apply (staging)
+        shell: bash
+        run: echo "Promote staging via WIF Deploy SA (sa-deploy-staging)."
+
+  apply-prod:
+    name: Promote (prod)
+    needs: apply-staging
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Terraform Apply (prod)
+        shell: bash
+        run: echo "Promote prod via WIF Deploy SA (sa-deploy-prod)."

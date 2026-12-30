@@ -1,0 +1,20 @@
+apiVersion: aiplatform.googleapis.com/v1beta1
+kind: ReasoningEngineConfig
+metadata:
+  name: ad-guard-pilot-agent-engine
+  standard: v1.9.4
+spec:
+  runtime: python3.13
+  serviceAccount: sa-runtime-prod@PROJECT_ID.iam.gserviceaccount.com
+  resources:
+    memoryLimitMb: 2048
+    cpuLimit: "2"
+  healthCheck:
+    livenessPath: /v1/health
+    readinessPath: /v1/ready
+  env:
+    ENVIRONMENT: production
+    POLICY_MODE: ENFORCE
+    SHADOW_MODE: "false"
+    MAX_SESSION_TOKEN_BUDGET: "500000"
+    DAILY_API_COST_LIMIT_USD: "10.00"

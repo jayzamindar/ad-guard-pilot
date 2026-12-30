@@ -11,7 +11,7 @@
 ## 2. Per-Tenant / Per-Session Rate Limiting, Step Caps & Circuit Breakers
 1. **Token-Bucket Admission Control:** Enforce per-`(tenant_id, session_id)` token-bucket rate limiting at MCP/API ingress (returning HTTP `429 Too Many Requests` / JSON-RPC `-32029` with `Retry-After` on exhaustion).
 2. **Max Loop / Step Caps:** Bound autonomous reasoning and tool-calling loops with strict `MAX_AGENT_STEPS` (default `12`) and `MAX_TOOL_CALLS_PER_TURN` (default `6`) ceilings; exceeding either trips fail-closed escalation (`MAX_STEPS_EXCEEDED`).
-3. **Downstream Circuit Breakers & Backoff:** Layer `CLOSED` → `OPEN` → `HALF_OPEN` downstream tool/API circuit breakers plus exponential backoff with full jitter cleanly alongside the existing `MAX_SESSION_TOKEN_BUDGET=500_000`, `DAILY_API_COST_LIMIT_USD=10.00`, and `{{MEMORY_WATCH_MB}}MB` RAM breakers in [`evals_and_observability.md`](evals_and_observability.md).
+3. **Downstream Circuit Breakers & Backoff:** Layer `CLOSED` → `OPEN` → `HALF_OPEN` downstream tool/API circuit breakers plus exponential backoff with full jitter cleanly alongside the existing `MAX_SESSION_TOKEN_BUDGET=500_000`, `DAILY_API_COST_LIMIT_USD=10.00`, and `1750MB` RAM breakers in [`evals_and_observability.md`](evals_and_observability.md).
 
 ## 3. Strict `Decimal`-Only Math & Pure-Python Verification Sandbox (`Task 4.13`)
 1. **Zero-`float` Financial Contracts:** All financial, accounting, currency, variance, and materiality threshold Pydantic v2 models **MUST** use `decimal.Decimal` (`Annotated[Decimal, Field(strict=True)]` or explicit `Decimal` validation rejecting IEEE-754 `float` inputs).
@@ -19,7 +19,7 @@
 3. **Pure-Python Verification Sandbox MCP Tool:** Expose a deterministic, zero-`eval()` / zero-`exec()` verification sandbox MCP tool (e.g., `verify_double_entry_balance`) asserting `SUM(debits) == SUM(credits)` with exact `Decimal("0.00")` tolerance (and materiality/variance checks), returning structured pass/fail receipts before any `ops-gateway` posting.
 
 ## 4. Async Queue Backpressure & Dead-Letter Queue (DLQ) Limits
-1. **Bounded Queue Depth & Ingress Shedding:** Cap all async worker and event queues with an explicit `MAX_QUEUE_DEPTH` (default `256`). When saturated, reject new work fail-closed at ingress (`HTTP 429` / JSON-RPC `-32029` with `Retry-After`)—never buffer unbounded in-memory queues that breach `{{MAX_MEMORY_MB}}MB`.
+1. **Bounded Queue Depth & Ingress Shedding:** Cap all async worker and event queues with an explicit `MAX_QUEUE_DEPTH` (default `256`). When saturated, reject new work fail-closed at ingress (`HTTP 429` / JSON-RPC `-32029` with `Retry-After`)—never buffer unbounded in-memory queues that breach `2048MB`.
 2. **Consumer Concurrency Caps:** Bound concurrent task execution with `asyncio.Semaphore(MAX_CONCURRENT_WORKERS)` so downstream LLM calls and SQLite/Postgres connections cannot starve under burst load.
 3. **Exponential Backoff & DLQ Quarantine:** Retry transient downstream failures with bounded exponential backoff + full jitter (`MAX_RETRY_ATTEMPTS`, default `3`). On exhaustion, quarantine the message + failure metadata into `saga_dead_letters` / `dlq_events` (`quarantined=True`), append a `SAGA_DEAD_LETTER` row to `decision_ledger`, and escalate to Tier-5 HITL alerting rather than dropping or infinite-retrying.
 
