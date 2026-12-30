@@ -7,7 +7,7 @@
 
 ## Executive Summary
 
-`ad-guard-pilot` has completed all engineering, security hardening, multi-cloud packaging, and SRE readiness gates (Phases `-1` through `10`). All **8 SRE Production Readiness Pillars** score **100/100 PASS**, verified against the live codebase (`src/ad_guard_pilot/`), deployment manifests (`deploy/`, `infra/`, `.github/workflows/`), and automated test suite (`91.36%` coverage in `< 15s`).
+`ad-guard-pilot` has completed all engineering, security hardening, multi-cloud packaging, monitoring, red-team adversarial audit, and SRE readiness gates (Phases `-1` through `12`). All **8 SRE Production Readiness Pillars** score **100/100 PASS**, verified against the live codebase (`src/ad_guard_pilot/`), deployment manifests (`deploy/`, `infra/`, `.github/workflows/`), `tests/test_phase12_redteam.py`, and automated test suite (`>= 91%` coverage in `< 15s`).
 
 | # | SRE Readiness Pillar | Score | Status | Primary Evidence |
 |---|---|---|---|---|

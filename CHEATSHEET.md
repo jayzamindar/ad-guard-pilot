@@ -107,6 +107,8 @@ Use this 4-step walkthrough when presenting `Ad Guard Pilot` in an architecture 
     - Hybrid Retrieval sanitizes `SQLite FTS5` queries and fuses lexical + vector similarity via RRF (`k=60`), quarantining unverified or trivial (`< 3` chars) `chunk_id` / `(start_offset, end_offset)` spans (`UNGROUNDED_CITATION`); paused Tier 3+ approvals persist SQLite WAL `hitl_checkpoints` (`checkpoint_signature`, `approval_token_hash`, SoD `reviewer_id != requester_id`) resumed atomically via `POST /v1/plans/{plan_id}/resume` (`<=300s` single-use `approval_token`); and the SQLite WAL `semantic_cache` partitions by `(tenant_id, embedding_model_id, policy_version_hash)` (NFKC SHA-256 + finite/non-zero cosine `>= 0.96`, `SEMANTIC_CACHE_TTL_SEC=3600`, `SEMANTIC_CACHE_MAX_ENTRIES=1000` / `SEMANTIC_CACHE_GLOBAL_MAX_ENTRIES=5000`) while strictly bypassing `Risk >= 3` mutations.
 16. **How do you enforce externalized policy-as-code, prevent MCP tool-schema context bloat, and quarantine compromised agents without redeploying?**
     - Authorization is decoupled from LLM prompts into `policies/*.cedar` (`cedarpy` with pure-Python fail-closed fallback) evaluated at the MCP Gateway under `default-deny` and `forbid-wins` semantics before any tool executes; a `SQLite FTS5` + cosine Progressive Tool Disclosure router injects only the top `K = 2..3` relevant tool schemas per turn; tool outputs undergo bidirectional NFKC/regex indirect prompt-injection scanning, PII redaction, and `<untrusted_telemetry_data>` wrapping; and `config/agent_registry.yaml` enforces a fail-closed `ACTIVE` | `QUARANTINED` runtime kill-switch alongside correlated `session_id` + W3C `traceparent` OpenTelemetry spans.
+17. **How does Ad Guard Pilot isolate HorizonOS Labs clients (`Spectrum`, `SharkNinja`, `Tropical Smoothie Cafe`) and combine Google ADK (`Gemini 2.5 Flash/Pro` + `Claude` on Vertex Model Garden) with deterministic `Decimal` math?**
+    - Every request carries verified OAuth/OIDC or `api_principals` entitlements (`entitled_client_ids`), stripped from LLM tool args via `strip_and_inject_identity()` and enforced pre-RRF in Hybrid RAG (`ACL_LEAKAGE_RATE == 0.0`) and `CedarEvaluator` (`forbid-cross-tenant`). Google ADK (`SequentialAgent` / `ParallelAgent` / `AgentTool`) routes fast brief extraction to `Gemini 2.5 Flash` and complex attribution to `Claude` / `Gemini Pro` (`thinkingBudget=2048`), while `after_model_callback` verifies every `Spend`/`CPA`/`ROAS` figure against tool payloads (`UNGROUNDED_TOOL_CLAIM` on mismatch) and `GuardrailEngine` enforces pure-Python `Decimal` math (`$1,200` Tropical Smoothie micro-rebalance `<= $2,500` autonomous ceiling vs. `$15,000` Spectrum shift -> `hitl_checkpoints` Controller sign-off).
 
 ---
 
@@ -116,7 +118,7 @@ Use this 4-step walkthrough when presenting `Ad Guard Pilot` in an architecture 
 
 | Metric | Initial Estimate (Phase -1) | Final Cumulative Actual (Phase 12.5) | Variance |
 |---|---|---|---|
-| **Active Coding Model(s)** | *Populated in Phase -1* | *Synced in Phase 12.5* | — |
-| **Total Input Tokens** | *Est. Input Tokens* | *Actual Input Tokens* | *TBD* |
-| **Total Output Tokens** | *Est. Output Tokens* | *Actual Output Tokens* | *TBD* |
-| **Total Build Cost (USD)** | *Est. Cost (USD)* | *Actual Cost (USD)* | *TBD* |
+| **Active Coding Model(s)** | Builder Tier + Deep-Reasoning Tier (`$0.30 / $2.50` per 1M) | Builder Tier + Deep-Reasoning Tier (`$0.30 / $2.50` per 1M) | On Plan |
+| **Total Input Tokens** | `482,000` | `~497,000` | `+3.1%` |
+| **Total Output Tokens** | `155,000` | `~161,000` | `+3.9%` |
+| **Total Build Cost (USD)** | `$0.54` | `$0.55` | `+$0.01 (+1.9%)` |

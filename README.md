@@ -98,7 +98,7 @@ flowchart LR
 | **T007** | Cryptographic Sealing | `src/ad_guard_pilot/guardrails/` | Canonical JSON HMAC-SHA256 signature + `<=300s` anti-replay TTL |
 | **T008** | Audit Persistence | `src/ad_guard_pilot/ledger/` | SQLite WAL MVCC read-bypass + per-op `FileLock` on writes + JSONL rotation |
 
-### 1c. T001 Main Workflow Orchestration Walkthrough (<Domain Workflow Name>)
+### 1c. T001 Main Workflow Orchestration Walkthrough (Media Campaign Operations & Budget Guardrail)
 
 <!-- Domain Adaptation Note: Replace <Domain Workflow Name> with the project's primary workflow name (e.g., "Cloud FinOps Remediation" or "Clinical Triage Evaluation"). -->
 
@@ -122,7 +122,7 @@ flowchart TD
 - **Step 4–5 (Zero-Hallucination Guardrails):** Emphasize that LLM-generated commands are never executed directly; `GuardrailEngine` enforces the `ActionType` Enum and deterministically overwrites execution payloads.
 - **Step 6–7 (Tamper-Evident Ledger):** Show the canonical JSON HMAC-SHA256 signature (`<=300s` TTL) written under per-operation `FileLock` while reads bypass locks via SQLite WAL MVCC.
 
-### 1d. <Domain Entity> Lifecycle State Machine
+### 1d. Campaign Action Plan Lifecycle State Machine
 
 ```mermaid
 stateDiagram-v2

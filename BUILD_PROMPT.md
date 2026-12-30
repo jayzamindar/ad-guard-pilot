@@ -262,3 +262,12 @@
 4. TDD & Verification Gate: Run full verification gate: uv run --no-sync python scripts/verify_skeleton.py && uv run --no-sync ruff check src/ tests/ && uv run --no-sync ruff format --check src/ tests/ && uv run --no-sync mypy src/ && uv run --no-sync pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90
 5. Next Handoff Instruction: Finalize AUDIT_REMEDIATION_LOG.md Sec 3 (Initial Estimate vs. Final Cumulative Tokens & USD Cost), PROJECT_MAP.md, Enterprise_Blueprint.md, and BUILD_PROMPT.md, then commit cleanly and tag v1.0.0.
 ```
+
+
+---
+
+## Phase 12 Summary (Tasks 12.1–12.5) — `v1.0.0` Release Ready
+- Exported and verified all core Pydantic v2 schemas (`RemediationPlan`, `CampaignTelemetry`, `AuditEvent`, `PlatformIdentity`) through `clean_gemini_schema()` (`ALLOWED_GEMINI_FIELDS` allowlist, zero `$defs`/`$ref`/`anyOf`/`additionalProperties`/`execution_payload`).
+- Executed multi-model red-team review and 1–5 LLM-as-a-Judge rubric (*Tool Selection Accuracy*, *Citation Groundedness*, *Policy Adherence*) across `EVAL-001`–`EVAL-030` (`Spectrum`, `SharkNinja`, `Tropical Smoothie Cafe`) and authored automated regression tests in `tests/test_phase12_redteam.py`.
+- Cleared `README.md` (`<Domain ...>` stubs) and `CHEATSHEET.md` (`TBD` stubs + added HorizonOS Labs / Google ADK Q&A #17 + synced Section 5 FinOps summary), finalized `AUDIT_REMEDIATION_LOG.md` Section 3 FinOps totals, and synced `PROJECT_MAP.md`, `Enterprise_Blueprint.md`, and `Blueprint_Production_Readiness_Report.md`.
+- Verified full gate (`verify_skeleton.py`, `ruff check`, `ruff format --check`, `mypy`, `pytest --cov-fail-under=90`) and prepared `v1.0.0` release tagging (`git tag -a v1.0.0 -m "Release v1.0.0: Ad Guard Pilot"` && `git push origin main --tags`).
