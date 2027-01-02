@@ -42,25 +42,26 @@
       font-size: 14px;
       line-height: 1.45;
       min-height: 100vh;
-      overflow-y: auto;
-      overflow-x: hidden;
-    }
-
-    html {
-      min-height: 100vh;
-      overflow-y: auto;
-      overflow-x: hidden;
     }
 
     .shell {
       max-width: 1920px;
       margin: 0 auto;
-      padding: 6px 12px 14px;
+      padding: 6px 12px;
       display: flex;
       flex-direction: column;
       gap: 6px;
-      height: auto;
-      overflow: visible;
+    }
+
+    @media (min-height: 860px) and (min-width: 1100px) {
+      html, body {
+        height: 100vh;
+        overflow: hidden;
+      }
+      .shell {
+        height: 100vh;
+        overflow: hidden;
+      }
     }
 
     /* Top Executive Command Bar (Compact single bar) */
@@ -70,21 +71,20 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 6px 12px;
-      min-height: 44px;
+      min-height: 48px;
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px 12px;
+      gap: 10px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
 
     .brand-block {
       display: flex;
       flex-direction: row;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 8px 12px;
+      gap: 10px;
       min-width: 0;
       flex: 1;
     }
@@ -125,9 +125,10 @@
 
     .proof-strip {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 5px;
       align-items: center;
+      overflow: hidden;
     }
 
     .proof-chip {
@@ -389,20 +390,8 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      width: 100%;
-      padding: 6px 10px;
-      background: linear-gradient(90deg, rgba(15, 23, 42, 0.96), rgba(22, 32, 54, 0.96));
-      border: 1px solid var(--border-hi);
-      border-radius: 10px;
-    }
-    .gov-divider {
-      width: 1px;
-      height: 22px;
-      background: rgba(255, 255, 255, 0.15);
-      flex-shrink: 0;
-    }
-    .gov-controls-bar .transport-controls {
-      margin-left: 0;
+      padding-top: 5px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
     }
     .gov-controls-label {
       font-size: 10.5px;
@@ -460,15 +449,15 @@
       transition: width 0.25s ease;
     }
 
-    /* View 1 Layout: Proportional 68/32 Responsive Grid */
+    /* View 1 Layout: Proportional 68/32 100vh Zero-Scroll Grid */
     .v1-grid {
-      min-height: calc(100vh - 210px);
-      height: auto;
+      height: calc(100vh - 184px);
       display: grid;
       grid-template-columns: 68fr 32fr;
       gap: 8px;
       padding: 2px 0;
       align-items: stretch;
+      min-height: 0;
     }
 
     /* HorizonOS Labs Client Scenario Selector & Integration Flow */
@@ -631,13 +620,13 @@
       background: #080d19;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px;
+      padding: 8px 10px;
       display: grid;
-      grid-template-rows: repeat(4, minmax(120px, auto));
-      gap: 14px;
-      height: auto;
-      min-height: 100%;
-      overflow: visible;
+      grid-template-rows: repeat(4, 1fr);
+      gap: 12px;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
     }
 
     #flow-svg {
@@ -655,28 +644,23 @@
       background: rgba(15, 23, 42, 0.65);
       border: 1px solid rgba(148, 163, 184, 0.16);
       border-radius: 9px;
-      padding: 10px 12px 12px;
+      padding: 7px 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 6px;
       min-height: 0;
     }
 
     .lane-header {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 4px 12px;
-      padding-bottom: 6px;
-      margin-bottom: 2px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
       font-size: 12.5px;
       font-weight: 800;
       color: #93c5fd;
       letter-spacing: 0.03em;
       text-transform: uppercase;
-      line-height: 1.3;
+      line-height: 1.1;
     }
 
     .lane-nodes {
@@ -684,7 +668,6 @@
       gap: 14px;
       flex: 1;
       min-height: 0;
-      padding-top: 6px;
       align-items: stretch;
     }
     .lane-nodes.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1041,10 +1024,9 @@
       overflow: auto;
     }
 
-    /* View 2: 2-Tier Blueprint-to-Production Factory */
+    /* View 2: 2-Tier Blueprint-to-Production Factory (Zero-Scroll 100vh) */
     .v2-wrap {
-      min-height: calc(100vh - 110px);
-      height: auto;
+      height: calc(100vh - 64px);
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto auto 1fr;
@@ -1762,26 +1744,12 @@
           <span class="proof-chip">2048MB Cloud Run</span>
         </div>
       </div>
-    </header>
 
-    <!-- Shared Governance, HITL, View Switcher & Transport Bar -->
-    <div class="gov-controls-bar" aria-label="Governance and HITL Controls">
-      <span class="gov-controls-label">Governance &amp; HITL Controls:</span>
-      <div class="hitl-actions" id="hitl-actions">
-        <button class="hitl-btn deny" id="btn-sod-test" type="button">Test Self-Approval (403)</button>
-        <button class="hitl-btn approve" id="btn-hitl-approve" type="button">Approve Reviewer (&lt;=300s)</button>
-        <button class="killswitch-btn" id="btn-killswitch" type="button" title="Toggle config/agent_registry.yaml fleet status (ACTIVE &lt;-&gt; QUARANTINED)">Kill-Switch: ACTIVE</button>
-      </div>
-      <span class="gov-divider" aria-hidden="true"></span>
       <div class="mode-switcher">
         <button class="mode-btn active" id="btn-view1" type="button">View 1: 4-Act Flight Simulator</button>
         <button class="mode-btn" id="btn-view2" type="button">View 2: 2-Tier Factory</button>
       </div>
-      <div class="transport-controls">
-        <button class="mini-btn" id="btn-speed" type="button">1.0x</button>
-        <button class="mini-btn" id="btn-pause" type="button">⏸ Pause</button>
-      </div>
-    </div>
+    </header>
 
     <!-- VIEW 1: LIVE 4-ACT GUARDRAIL FLIGHT SIMULATOR -->
     <section id="view-1" class="view active">
@@ -1799,6 +1767,18 @@
             <div class="narration-text" id="narration-text">
               Select any Act or click any of the 11 Nodes to inspect PII masking, deterministic verification, Cedar policy, and HMAC sealing.
             </div>
+          </div>
+          <div class="transport-controls">
+            <button class="mini-btn" id="btn-speed" type="button">1.0x</button>
+            <button class="mini-btn" id="btn-pause" type="button">⏸ Pause</button>
+          </div>
+        </div>
+        <div class="gov-controls-bar" aria-label="Governance and HITL Controls">
+          <span class="gov-controls-label">Governance &amp; HITL Controls:</span>
+          <div class="hitl-actions" id="hitl-actions">
+            <button class="hitl-btn deny" id="btn-sod-test" type="button">Test Self-Approval (403)</button>
+            <button class="hitl-btn approve" id="btn-hitl-approve" type="button">Approve Reviewer (&lt;=300s)</button>
+            <button class="killswitch-btn" id="btn-killswitch" type="button" title="Toggle config/agent_registry.yaml fleet status (ACTIVE &lt;-&gt; QUARANTINED)">Kill-Switch: ACTIVE</button>
           </div>
         </div>
         <div class="progress-track">
