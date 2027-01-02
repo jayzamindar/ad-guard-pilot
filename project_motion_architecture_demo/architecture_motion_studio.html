@@ -318,12 +318,14 @@
 
     .killswitch-btn {
       appearance: none;
+      display: inline-flex;
+      align-items: center;
       border: 1px solid rgba(52, 211, 153, 0.55);
       background: rgba(16, 185, 129, 0.14);
       color: #6ee7b7;
-      font-size: 10.5px;
+      font-size: 11.5px;
       font-weight: 800;
-      padding: 2px 7px;
+      padding: 4px 9px;
       border-radius: 6px;
       cursor: pointer;
       white-space: nowrap;
@@ -383,9 +385,28 @@
     .rt-pill.critical { background: rgba(153, 27, 27, 0.52); border-color: #f87171; color: #fecaca; }
     .rt-pill.quarantine { background: rgba(74, 0, 7, 0.72); border-color: #fb7185; color: #ffe4e6; }
 
+    .gov-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding-top: 5px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .gov-controls-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     .hitl-actions {
-      display: none;
-      gap: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
       align-items: center;
       flex-shrink: 0;
     }
@@ -393,13 +414,16 @@
 
     .hitl-btn {
       appearance: none;
+      display: inline-flex;
+      align-items: center;
       border: 1px solid;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
       padding: 4px 9px;
       border-radius: 6px;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .hitl-btn.deny {
       background: rgba(239, 68, 68, 0.18);
@@ -1743,14 +1767,18 @@
             <div class="narration-text" id="narration-text">
               Select any Act or click any of the 11 Nodes to inspect PII masking, deterministic verification, Cedar policy, and HMAC sealing.
             </div>
-            <div class="hitl-actions" id="hitl-actions">
-              <button class="hitl-btn deny" id="btn-sod-test" type="button">Test Self-Approval (403)</button>
-              <button class="hitl-btn approve" id="btn-hitl-approve" type="button">Approve Reviewer (&lt;=300s)</button>
-            </div>
           </div>
           <div class="transport-controls">
             <button class="mini-btn" id="btn-speed" type="button">1.0x</button>
             <button class="mini-btn" id="btn-pause" type="button">⏸ Pause</button>
+          </div>
+        </div>
+        <div class="gov-controls-bar" aria-label="Governance and HITL Controls">
+          <span class="gov-controls-label">Governance &amp; HITL Controls:</span>
+          <div class="hitl-actions" id="hitl-actions">
+            <button class="hitl-btn deny" id="btn-sod-test" type="button">Test Self-Approval (403)</button>
+            <button class="hitl-btn approve" id="btn-hitl-approve" type="button">Approve Reviewer (&lt;=300s)</button>
+            <button class="killswitch-btn" id="btn-killswitch" type="button" title="Toggle config/agent_registry.yaml fleet status (ACTIVE &lt;-&gt; QUARANTINED)">Kill-Switch: ACTIVE</button>
           </div>
         </div>
         <div class="progress-track">
@@ -1761,9 +1789,8 @@
       <div class="horizon-bar" aria-label="HorizonOS Labs Client Scenarios and Integration Flow">
         <div class="scenario-strip">
           <div class="strip-head">
-            <span>Horizon Media Scenarios (OIDC)</span>
+            <span>Horizon Media Client Scenarios (OIDC)</span>
             <div class="strip-head-actions">
-              <button class="killswitch-btn" id="btn-killswitch" type="button" title="Toggle config/agent_registry.yaml fleet status (ACTIVE &lt;-&gt; QUARANTINED)">Kill-Switch: ACTIVE</button>
               <button class="inj-toggle" id="btn-cross-tenant-inj" type="button" title="Inject malicious brief attempting to read Spectrum BigQuery spend rates">Simulate Cross-Tenant Prompt Injection (403)</button>
             </div>
           </div>
@@ -3432,7 +3459,21 @@
       }
 
       function approveHitl() {
-        if (!waitingHitl) return;
+        if (!waitingHitl) {
+          var act = ACTS[3];
+          verdictPill.textContent = "REVIEWER APPROVED (<=300s)";
+          verdictPill.className = "verdict-pill allow";
+          narrationText.textContent = "HITL APPROVED (<=300s): controller@ad-guard-pilot.local != operator@ad-guard-pilot.local (SoD verified).";
+          updateInspector(act, 9, {
+            decision: "ALLOW (HITL REVIEWED)",
+            policy_id: "permit-shift-with-signed-hitl",
+            requester_id: "operator@ad-guard-pilot.local",
+            reviewer_id: "controller@ad-guard-pilot.local",
+            sod_check: "PASS (reviewer_id != requester_id)",
+            token_ttl_sec: 300
+          });
+          return;
+        }
         waitingHitl = false;
         hitlActions.classList.remove("visible");
         verdictPill.textContent = "REVIEWER APPROVED (<=300s)";
