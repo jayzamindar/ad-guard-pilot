@@ -71,7 +71,7 @@ Use this 4-step walkthrough when presenting `Ad Guard Pilot` in an architecture 
 
 ---
 
-## 4. 16 Principal AI Architect & Security Interview Q&As
+## 4. 21 Principal AI Architect & Security Interview Q&As
 
 > *Phase 12.5 Note: Customize metrics and domain examples below with actual shipped test counts, coverage %, and domain `ActionType` verbs before final release.*
 
@@ -109,6 +109,18 @@ Use this 4-step walkthrough when presenting `Ad Guard Pilot` in an architecture 
     - Authorization is decoupled from LLM prompts into `policies/*.cedar` (`cedarpy` with pure-Python fail-closed fallback) evaluated at the MCP Gateway under `default-deny` and `forbid-wins` semantics before any tool executes; a `SQLite FTS5` + cosine Progressive Tool Disclosure router injects only the top `K = 2..3` relevant tool schemas per turn; tool outputs undergo bidirectional NFKC/regex indirect prompt-injection scanning, PII redaction, and `<untrusted_telemetry_data>` wrapping; and `config/agent_registry.yaml` enforces a fail-closed `ACTIVE` | `QUARANTINED` runtime kill-switch alongside correlated `session_id` + W3C `traceparent` OpenTelemetry spans.
 17. **How does Ad Guard Pilot isolate HorizonOS Labs clients (`Spectrum`, `SharkNinja`, `Tropical Smoothie Cafe`) and combine Google ADK (`Gemini 3.8 Flash` (`gemini-3.8-flash-high`) + `Claude` on Vertex Model Garden) with deterministic `Decimal` math?**
     - Every request carries verified OAuth/OIDC or `api_principals` entitlements (`entitled_client_ids`), stripped from LLM tool args via `strip_and_inject_identity()` and enforced pre-RRF in Hybrid RAG (`ACL_LEAKAGE_RATE == 0.0`) and `CedarEvaluator` (`forbid-cross-tenant`). Google ADK (`SequentialAgent` / `ParallelAgent` / `AgentTool`) routes fast brief extraction to `Gemini 3.8 Flash` (`gemini-3.8-flash-high`) and complex attribution to `Claude` / `Gemini Pro` (`thinkingBudget=2048`), while `after_model_callback` verifies every `Spend`/`CPA`/`ROAS` figure against tool payloads (`UNGROUNDED_TOOL_CLAIM` on mismatch) and `GuardrailEngine` enforces pure-Python `Decimal` math (`$1,200` Tropical Smoothie micro-rebalance `<= $2,500` autonomous ceiling vs. `$15,000` Spectrum shift -> `hitl_checkpoints` Controller sign-off).
+18. **How do you separate CI/CD deployment permissions (`Deploy SA`) from live application permissions (`Runtime SA`)?**
+    - In [infra/main.tf](infra/main.tf), we create two separate Google Cloud service accounts per environment: `sa-deploy-<env>` and `sa-runtime-<env>`. GitHub Actions authenticates via keyless OIDC (`GCP_WIF_PROVIDER`) as `sa-deploy-<env>`, which can deploy Cloud Run revisions without being able to read live customer secrets or campaign data. Meanwhile, the running container executes as `sa-runtime-<env>`, which can read its own runtime secrets and BigQuery/Cloud SQL data, but cannot alter IAM policies or cloud infrastructure. Even if one side is compromised, the blast radius stays contained.
+19. **Why do you deploy with immutable `@sha256:` digests, Cosign signatures, and an SPDX SBOM instead of mutable `:latest` tags?**
+    - A mutable tag like `:latest` can be overwritten silently, meaning `dev`, `staging`, and `prod` could end up running different code under the same tag name. By pinning every release in [.github/workflows/release-container.yml](.github/workflows/release-container.yml) to its exact `@sha256:` digest, generating a full SPDX SBOM, and signing it with keyless Cosign OIDC, we guarantee that the exact bytes tested in `dev` are the exact bytes promoted to `prod`—and we can verify who built it and what packages are inside.
+20. **What is your Production Emergency Playbook if an AI agent misbehaves in live traffic?**
+    - We have 4 fast layers of defense without needing to rewrite code:
+      1. **Instant Fleet Kill-Switch:** Flip an agent's status from `ACTIVE` to `QUARANTINED` in [config/agent_registry.yaml](config/agent_registry.yaml), or switch runtime flags (`POLICY_MODE` / `SHADOW_MODE=true`) so mutating actions fail closed immediately.
+      2. **HITL Gate Auto-Expiration:** Any high-risk spend (`Risk >= 3`) pauses at the Human-in-the-Loop gate and auto-expires in `<= 300s` if a second reviewer does not explicitly approve it.
+      3. **1-Click Container Rollback:** Trigger [.github/workflows/release-container.yml](.github/workflows/release-container.yml) via `workflow_dispatch` with `action=rollback` and the prior `rollback_tag` to restore a known-good container release.
+      4. **1-Click Terraform Revision Rollback:** Run [.github/workflows/terraform-apply.yml](.github/workflows/terraform-apply.yml) via `workflow_dispatch` and pass the previous `@sha256:` `container_image` digest to roll Cloud Run back cleanly across `dev -> staging -> prod`.
+21. **How do you catch manual console edits ("ClickOps") before they cause an outage?**
+    - [.github/workflows/terraform-drift.yml](.github/workflows/terraform-drift.yml) runs automatically every day at `6:00 AM UTC` (`0 6 * * *`) using `terraform plan -detailed-exitcode`. If someone manually changes a Cloud Run setting, memory limit, or IAM binding in the cloud console outside of Git, the exit code flags the drift immediately so the team can reconcile it back to the Git source of truth.
 
 ---
 
@@ -122,3 +134,18 @@ Use this 4-step walkthrough when presenting `Ad Guard Pilot` in an architecture 
 | **Total Input Tokens** | `482,000` | `~497,000` | `+3.1%` |
 | **Total Output Tokens** | `155,000` | `~161,000` | `+3.9%` |
 | **Total Build Cost (USD)** | `$0.54` | `$0.55` | `+$0.01 (+1.9%)` |
+
+---
+
+## 6. Live Screen-Share Demo Guide (5-Minute Walkthrough)
+
+Use these plain-English talking points when sharing your browser tabs in a live architecture interview or stakeholder demo:
+
+1. **What `ad-guard-pilot` Does (45-Second Hook):**
+   > *"Ad Guard Pilot is a media-buying and ad-campaign guardrail agent. Instead of letting an LLM touch ad budgets freely, it governs 7 strict allowlisted actions across 5 traffic-light risk tiers (`GREEN=1` to `QUARANTINE=5`). Every action is checked by Cedar default-deny policies ([policies/ad_guard.cedar](policies/ad_guard.cedar)), high-risk spend requires a second human reviewer (`approved_by != requested_by`), and every decision is recorded in a tamper-evident SQLite WAL hash-chained ledger."*
+2. **Tab 1 — GitHub Packages (`v1.0.3` `@sha256:` Immutable Image):**
+   > *"Here in GitHub Packages, you can see our `v1.0.3` container release built by [.github/workflows/release-container.yml](.github/workflows/release-container.yml). Before pushing, CI runs the container as a non-root user (`10001:10001`) with a read-only filesystem and verifies `/v1/health` returns `200 OK`. It then attaches a 322 KB SPDX SBOM so we know every package inside, and signs the immutable `@sha256:` digest using keyless Cosign OIDC—never a mutable `:latest` tag."*
+3. **Tab 2 — Settings -> Variables (`CONTAINER_IMAGE` & Offline vs. Live GCP Mode):**
+   > *"In Repository Variables, we pin `CONTAINER_IMAGE` to that exact `@sha256:` digest. Keeping this decoupled lets our Terraform GitOps pipeline validate cleanly offline with \$0 cloud spend when no cloud credentials are attached. As soon as we add `GCP_WIF_PROVIDER`, the exact same workflow switches seamlessly to keyless Google Cloud Workload Identity Federation and deploys live."*
+4. **Tab 3 — Actions -> `Terraform Apply (Merge & Promote)` (`dev` -> `staging` -> `prod`):**
+   > *"Finally, in GitHub Actions ([.github/workflows/terraform-apply.yml](.github/workflows/terraform-apply.yml)), you can see our 3-stage promotion graph: `dev` -> `staging` -> `prod`. Both `staging` and `prod` sit behind mandatory human reviewer approval gates, and every numbered run (`#1`, `#2`, `#7`...) acts as an immutable deployment audit trail showing who approved which `@sha256:` digest and when."*
