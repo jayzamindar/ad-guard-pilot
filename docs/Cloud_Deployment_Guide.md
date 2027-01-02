@@ -54,10 +54,10 @@ Before binding port `8080`, the container runs `ad-guard-pilot check-env` to fai
 
 ## 4. SBOM & Keyless Sigstore `cosign` OIDC Provenance
 
-Every release build in `.github/workflows/release-container.yml`:
+Every release build in `.github/workflows/release-container.yml` (`timeout-minutes: 15`, `cleanup: false` on `docker/setup-buildx-action` for ephemeral runners):
 1. Generates an SPDX SBOM (`sbom.spdx.json`) from the pushed `@sha256:` OCI manifest using `anchore/sbom-action`.
 2. Attests the SBOM using keyless Sigstore OIDC (`cosign attest --yes --type spdxjson --predicate sbom.spdx.json "${IMAGE_REF}"`).
-3. Verifies provenance with both `--certificate-oidc-issuer https://token.actions.githubusercontent.com` and `--certificate-identity-regexp` pinned to `.github/workflows/release-container.yml`.
+3. Verifies provenance with both `--certificate-oidc-issuer https://token.actions.githubusercontent.com` and `--certificate-identity-regexp` pinned to `.github/workflows/release-container.yml`, and publishes a verification table to `$GITHUB_STEP_SUMMARY`.
 
 ---
 

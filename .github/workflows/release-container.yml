@@ -42,6 +42,7 @@ jobs:
     name: Build, Smoke Probe, SBOM & Cosign Attest (${{ inputs.target_cloud || 'ghcr-universal' }})
     if: github.event_name == 'push' || inputs.action == 'deploy'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: write
@@ -52,6 +53,8 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -160,11 +163,23 @@ jobs:
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
             --certificate-identity-regexp "^https://github\.com/${{ github.repository }}/\.github/workflows/release-container\.yml@refs/(heads/main|tags/v.+)$" \
             "${IMAGE_REF}"
+          {
+            echo "### Release Provenance & Verification Summary"
+            echo ""
+            echo "| Control | Status / Value |"
+            echo "|---|---|"
+            echo "| **Release Tag / Action** | \`${{ github.ref_name }}\` (\`${{ inputs.action || 'deploy' }}\`) |"
+            echo "| **Target Registry & Immutable Digest** | \`${{ inputs.target_cloud || 'ghcr-universal' }}\` — \`${IMAGE_REF}\` |"
+            echo "| **Non-Root \`/v1/health\` Smoke Probe** | \`PASS\` (HTTP 200, \`10001:10001\`, \`--read-only\`) |"
+            echo "| **SPDX SBOM Artifact** | \`sbom.spdx.json\` |"
+            echo "| **Cosign Keyless OIDC Provenance** | \`VERIFIED\` (\`https://token.actions.githubusercontent.com\`) |"
+          } >> "${GITHUB_STEP_SUMMARY}"
 
   rollback:
     name: 1-Click Semver Rollback (${{ inputs.rollback_tag }})
     if: github.event_name == 'workflow_dispatch' && inputs.action == 'rollback'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: write
@@ -175,6 +190,8 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -228,13 +245,28 @@ jobs:
             -e AD_GUARD_PILOT_WEBHOOK_SECRET="${SMOKE_HOOK}" \
             "${IMMUTABLE_REF}"
           trap 'docker rm -f ad-guard-rollback-smoke >/dev/null 2>&1 || true' EXIT
+          PASSED="false"
           for i in $(seq 1 15); do
             code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/v1/health || true)"
             if [[ "${code}" == "200" ]]; then
               echo "Rollback smoke probe passed: /v1/health returned HTTP 200"
-              exit 0
+              PASSED="true"
+              break
             fi
             sleep 1
           done
-          echo "Rollback smoke probe failed" >&2
-          exit 1
+          if [[ "${PASSED}" != "true" ]]; then
+            echo "Rollback smoke probe failed" >&2
+            exit 1
+          fi
+          {
+            echo "### Rollback Provenance & Verification Summary"
+            echo ""
+            echo "| Control | Status / Value |"
+            echo "|---|---|"
+            echo "| **Release Tag / Action** | \`${TAG}\` (\`rollback\`) |"
+            echo "| **Target Registry & Immutable Digest** | \`${{ inputs.target_cloud || 'ghcr-universal' }}\` — \`${IMMUTABLE_REF}\` |"
+            echo "| **Non-Root \`/v1/health\` Smoke Probe** | \`PASS\` (HTTP 200, \`10001:10001\`, \`--read-only\`) |"
+            echo "| **SPDX SBOM Artifact** | \`sbom.spdx.json\` (verified predicate) |"
+            echo "| **Cosign Keyless OIDC Provenance** | \`VERIFIED\` (\`https://token.actions.githubusercontent.com\`) |"
+          } >> "${GITHUB_STEP_SUMMARY}"
