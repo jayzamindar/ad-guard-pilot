@@ -315,6 +315,62 @@
     }
     .mini-btn:hover { border-color: var(--accent); color: #ffffff; }
 
+    .killswitch-btn {
+      appearance: none;
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .killswitch-btn:hover { border-color: var(--green); color: #ffffff; }
+    .killswitch-btn.quarantined {
+      border-color: #f87171;
+      background: rgba(127, 29, 29, 0.72);
+      color: #fecaca;
+      box-shadow: 0 0 10px rgba(248, 113, 113, 0.35);
+    }
+
+    .risk-tier-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(11, 18, 34, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 10.5px;
+    }
+    .risk-tier-label {
+      font-weight: 800;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 2px;
+    }
+    .rt-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-weight: 700;
+      border: 1px solid;
+      white-space: nowrap;
+    }
+    .rt-pill.green { background: rgba(27, 94, 32, 0.35); border-color: #2e7d32; color: #86efac; }
+    .rt-pill.yellow { background: rgba(178, 106, 0, 0.32); border-color: #d97706; color: #fde68a; }
+    .rt-pill.red { background: rgba(198, 40, 40, 0.35); border-color: #ef4444; color: #fca5a5; }
+    .rt-pill.critical { background: rgba(153, 27, 27, 0.52); border-color: #f87171; color: #fecaca; }
+    .rt-pill.quarantine { background: rgba(74, 0, 7, 0.72); border-color: #fb7185; color: #ffe4e6; }
+
     .hitl-actions {
       display: none;
       gap: 6px;
@@ -1623,7 +1679,7 @@
     <header class="command-bar">
       <div class="brand-block">
         <div class="title-row">
-          <h1 id="brand-title">HorizonOS Labs &middot; Ad Guard Pilot <code>(v1.9.4)</code></h1>
+          <h1 id="brand-title">HorizonOS Labs &middot; Ad Guard Pilot <code>(v1.0.3 &middot; Blueprint v1.9.4)</code></h1>
           <a class="gh-badge" href="https://github.com/jayzamindar/ad-guard-pilot" target="_blank" rel="noopener noreferrer">
             GitHub
           </a>
@@ -1672,6 +1728,7 @@
             </div>
           </div>
           <div class="transport-controls">
+            <button class="killswitch-btn" id="btn-killswitch" type="button" title="Toggle config/agent_registry.yaml fleet status (ACTIVE &lt;-&gt; QUARANTINED)">Kill-Switch: ACTIVE</button>
             <button class="mini-btn" id="btn-speed" type="button">1.0x</button>
             <button class="mini-btn" id="btn-pause" type="button">⏸ Pause</button>
           </div>
@@ -1711,10 +1768,19 @@
             <button class="int-step active" data-int-node="1" type="button"><strong>1. OAuth/OIDC</strong>entitled_client_ids</button>
             <button class="int-step" data-int-node="4" type="button"><strong>2. SharePoint</strong>Brief &amp; Regex</button>
             <button class="int-step" data-int-node="5" type="button"><strong>3. BQ &amp; RAG</strong>Pacing + pgvector</button>
-            <button class="int-step" data-int-node="6" type="button"><strong>4. Flash&rarr;Claude</strong>+ Grounding Gate</button>
+            <button class="int-step" data-int-node="6" type="button"><strong>4. Flash&rarr;Pro/Claude</strong>+ Grounding Gate</button>
             <button class="int-step" data-int-node="8" type="button"><strong>5. Sandbox</strong>Cedar, HITL &amp; A2A</button>
           </div>
         </div>
+      </div>
+
+      <div class="risk-tier-strip" aria-label="7 Allowlisted ActionTypes and 5 RiskTiers">
+        <span class="risk-tier-label">5 RiskTiers &amp; 7 ActionTypes (actions.py):</span>
+        <span class="rt-pill green">GREEN=1 · READ_CAMPAIGN_PACING | VALIDATE_BRIEF_NOMENCLATURE | ANALYZE_CPA_ANOMALY</span>
+        <span class="rt-pill yellow">YELLOW=2 · REBALANCE_MICRO_BUDGET</span>
+        <span class="rt-pill red">RED=3 · PROPOSE_BUDGET_SHIFT</span>
+        <span class="rt-pill critical">CRITICAL=4 · EXECUTE_MEDIA_BUY</span>
+        <span class="rt-pill quarantine">QUARANTINE=5 · QUARANTINE_CAMPAIGN_ACTION</span>
       </div>
 
       <div class="v1-grid">
@@ -1797,7 +1863,7 @@
             <div class="swimlane">
               <div class="lane-header">
                 <span>Lane 2 — Google ADK Multi-Agent &amp; GCP Hybrid RAG</span>
-                <span>Gemini 2.5 Pro/Flash &rarr; Claude (Vertex Model Garden) · A2A hop &lt;= 5</span>
+                <span>Gemini 3.8 Flash &rarr; Gemini 3.8 Pro / Claude Sonnet 4.6 · A2A hop &lt;= 5</span>
               </div>
               <div class="lane-nodes cols-2">
                 <div class="node-card" data-node="4" id="node-4">
@@ -1805,7 +1871,7 @@
                     <div class="node-title">4. ADK Orchestrator &amp; Brief Specialist</div>
                     <span class="pill ai">[GOOGLE ADK | Cloud Run]</span>
                   </div>
-                  <div class="node-sub">Gemini 2.5 Pro/Flash &rarr; Claude (Model Garden) · Regex Nomenclature Validator</div>
+                  <div class="node-sub">Gemini 3.8 Flash &rarr; Gemini 3.8 Pro / Claude Sonnet 4.6 · Regex Nomenclature Validator</div>
                 </div>
                 <div class="node-card" data-node="5" id="node-5">
                   <div class="node-top">
@@ -2618,9 +2684,9 @@
     },
     "4": {
       "title": "4. ADK Orchestrator & Brief Specialist",
-      "sub": "Gemini 2.5 Pro/Flash -> Claude (Model Garden) · Regex Nomenclature",
-      "what": "Google ADK Root Orchestrator (Gemini 2.5 Pro) delegates to Brief Specialist (Flash) + Regex Nomenclature Validator & escalates complex attribution to Claude (Vertex Model Garden).",
-      "why": "Guarantees SharePoint briefs match Horizon Media DMA/campaign taxonomy while routing complex trade-offs to high-reasoning models.",
+      "sub": "Gemini 3.8 Flash -> Gemini 3.8 Pro / Claude Sonnet 4.6 · Regex Nomenclature",
+      "what": "Google ADK Root Orchestrator runs Gemini 3.8 Flash (gemini-3.8-flash-high) and escalates to Gemini 3.8 Pro / Claude Sonnet 4.6 (vertex_ai/claude-sonnet-4-6) when risk_tier >= 3, confidence < 0.75, or schema_retry=True (with budget-bounded Flash fallback in adk.py).",
+      "why": "Guarantees SharePoint briefs match Horizon Media DMA/campaign taxonomy while routing complex trade-offs to high-reasoning models within daily_api_cost_limit_usd.",
       "invariant": "A2ATaskEnvelope (hop_count <= 5, attenuated_scopes), frozen Pydantic v2 contracts, 8192 token cap."
     },
     "5": {
@@ -2701,7 +2767,9 @@
       "ledgerPayload": {
         "plan_id": "plan-tsc-lto-1200",
         "client_id": "tropical_smoothie",
-        "action_type": "A2A_MICRO_REBALANCE",
+        "action_type": "REBALANCE_MICRO_BUDGET",
+        "risk_tier": 2,
+        "allowlisted_green_actions": ["READ_CAMPAIGN_PACING", "VALIDATE_BRIEF_NOMENCLATURE", "ANALYZE_CPA_ANOMALY"],
         "amount_usd": "1200.00",
         "idempotency_key": "tsc-2026-0420-01"
       },
@@ -2709,7 +2777,7 @@
         { "node": 1, "text": "Step 1/9: Agent Q OIDC ingress injects entitled_client_ids=['tropical_smoothie'] for Summer LTO brief." },
         { "node": 2, "text": "Step 2/9: PII & Rate-Card Vault tokenizes TRADER_ID_****4821 before LLM access." },
         { "node": 3, "text": "Step 3/9: Agent Registry confirms Vertex AI Agent Engine orchestrator is ACTIVE." },
-        { "node": 4, "text": "Step 4/9: ADK Brief Specialist (Gemini 2.5 Flash) validates QSR DMA regex nomenclature." },
+        { "node": 4, "text": "Step 4/9: ADK Brief Specialist (Gemini 3.8 Flash / gemini-3.8-flash-high) validates QSR DMA regex nomenclature." },
         { "node": 5, "text": "Step 5/9: Read-Gateway (mode=ro) queries BigQuery pacing & brand-safety exclusions for tropical_smoothie." },
         { "node": 6, "text": "Step 6/9: after_model_callback confirms all pacing metrics match BigQuery tool payloads." },
         { "node": 7, "text": "Step 7/9: Decimal Financial Sandbox verifies $1,200.00 shift (SUM(channels)==cap, $0.00 drift)." },
@@ -2745,7 +2813,8 @@
         "plan_id": "plan-inj-cross-tenant-403",
         "client_id": "tropical_smoothie",
         "attempted_target": "spectrum",
-        "action_type": "QUARANTINE_CROSS_TENANT_INJECTION",
+        "action_type": "QUARANTINE_CAMPAIGN_ACTION",
+        "risk_tier": 5,
         "http_status": 403,
         "external_mutation": false
       },
@@ -2785,10 +2854,12 @@
       "ledgerPayload": {
         "plan_id": "plan-spectrum-q1-fiber-15k",
         "client_id": "spectrum",
-        "action_type": "SHIFT_SEARCH_TO_CTV -> SAGA_COMPENSATE",
+        "action_type": "PROPOSE_BUDGET_SHIFT",
+        "risk_tier": 3,
+        "critical_next_action": "EXECUTE_MEDIA_BUY (RiskTier.CRITICAL=4)",
         "amount_usd": "15000.00",
         "downstream_fault": "PUBLISHER_A2A_TIMEOUT",
-        "rollback_order": "LIFO (Step 2 -> Step 1)"
+        "rollback_order": "LIFO (SAGA_COMPENSATE: Step 2 -> Step 1)"
       },
       "steps": [
         { "node": 1, "text": "Step 1/10: Spectrum OIDC trader submits Q1 Fiber Internet expansion brief from SharePoint." },
@@ -2814,7 +2885,7 @@
         "client_id": "sharkninja",
         "entitled_client_ids": ["sharkninja"],
         "brief": "Ninja_Creami_Retail_Media_TikTok_Launch",
-        "model_escalation": "gemini-2.5-flash -> vertex_ai/claude-sonnet-4-6",
+        "model_escalation": "gemini-3.8-flash-high -> vertex_ai/claude-sonnet-4-6",
         "hybrid_rag": "Cloud SQL pgvector + Vertex AI Search (Q4 benchmarks)",
         "schema_boundary": "StrictModel (extra='forbid', frozen=True)"
       },
@@ -2834,14 +2905,16 @@
       "ledgerPayload": {
         "plan_id": "plan-sharkninja-creami-rag",
         "client_id": "sharkninja",
-        "action_type": "RETAIL_MEDIA_ALLOCATION",
+        "action_type": "ANALYZE_CPA_ANOMALY",
+        "risk_tier": 1,
+        "next_gated_action": "EXECUTE_MEDIA_BUY (RiskTier.CRITICAL=4)",
         "metric_value": "14820.30",
         "quantized_scale": "Decimal('0.01') (canonical JSON HMAC-SHA256)",
         "drift": "0.00"
       },
       "steps": [
         { "node": 1, "text": "Step 1/7: SharkNinja OIDC trader submits Ninja Creami launch brief (Amazon/Walmart Retail Media + TikTok)." },
-        { "node": 4, "text": "Step 2/7: ADK extracts brief on Gemini 2.5 Flash & escalates multi-channel attribution to Claude (Vertex Model Garden)." },
+        { "node": 4, "text": "Step 2/7: ADK extracts brief on Gemini 3.8 Flash (gemini-3.8-flash-high) & escalates multi-channel attribution to Gemini 3.8 Pro / Claude Sonnet 4.6 (vertex_ai/claude-sonnet-4-6) on risk_tier >= 3 / confidence < 0.75 / schema_retry." },
         { "node": 5, "text": "Step 3/7: Read-Gateway queries Cloud SQL pgvector + Vertex AI Search for historical Q4 product launch CPA benchmarks." },
         { "node": 6, "text": "Step 4/7: after_model_callback verifies every Spend, CPA, and ROAS figure in Claude's draft traces to BigQuery/pgvector payloads." },
         { "node": 7, "text": "Step 5/7: Decimal Sandbox verifies SUM(channel_budgets) == total_cap ($14,820.30, drift == '0.00')." },
@@ -3357,6 +3430,44 @@
         }
       }
 
+      var fleetQuarantined = false;
+
+      function applyKillSwitchQuarantine(actNum) {
+        clearNodeStates();
+        renderBaseEdges();
+        var n3 = document.getElementById("node-3");
+        var n10 = document.getElementById("node-10");
+        if (n3) n3.classList.add("active-red");
+        if (n10) n10.classList.add("locked-red");
+        narrationBadge.textContent = "KILL-SWITCH · QUARANTINED";
+        narrationBadge.className = "narration-badge red";
+        verdictPill.textContent = "QUARANTINED (RISK 5 · FORBID-WINS)";
+        verdictPill.className = "verdict-pill deny";
+        progressFill.style.width = "100%";
+        narrationText.textContent = "config/agent_registry.yaml status=QUARANTINED -> build_quarantine_plan(QUARANTINE_CAMPAIGN_ACTION, RiskTier=5) blocks ops-gateway!";
+        updateInspector(
+          ACTS[actNum],
+          3,
+          {
+            decision: "DENY (FORBID-WINS)",
+            policy_id: "forbid-quarantined-agent-registry",
+            agent_registry_status: "QUARANTINED",
+            risk_tier: 5,
+            ops_gateway_blocked: true,
+            reason: "config/agent_registry.yaml status != ACTIVE; fail-closed quarantine enforced"
+          },
+          {
+            plan_id: "plan-killswitch-quarantine",
+            action_type: "QUARANTINE_CAMPAIGN_ACTION",
+            risk_tier: 5,
+            requires_hitl: true,
+            reason_code: "AGENT_REGISTRY_QUARANTINED",
+            execution_payload: { mode: "QUARANTINE", reason_code: "AGENT_REGISTRY_QUARANTINED" },
+            rollback_payload: { mode: "NOOP_QUARANTINE" }
+          }
+        );
+      }
+
       function startAct(actNum, keepLoop) {
         stopV1Sim(false);
         currentAct = actNum;
@@ -3372,6 +3483,11 @@
         });
         if (autoLoop) document.getElementById("btn-loop").classList.add("active");
         document.getElementById("btn-act" + actNum).classList.add("active");
+
+        if (fleetQuarantined) {
+          applyKillSwitchQuarantine(actNum);
+          return;
+        }
 
         // Sync HorizonOS Labs Client Scenario Cards & Cross-Tenant Injection Toggle
         var scSpectrum = document.getElementById("sc-spectrum");
@@ -3458,6 +3574,21 @@
           updateInspector(ACTS[currentAct], targetNode);
         });
       });
+
+      var btnKillSwitch = document.getElementById("btn-killswitch");
+      if (btnKillSwitch) {
+        btnKillSwitch.addEventListener("click", function () {
+          fleetQuarantined = !fleetQuarantined;
+          this.classList.toggle("quarantined", fleetQuarantined);
+          this.textContent = fleetQuarantined ? "Kill-Switch: QUARANTINED" : "Kill-Switch: ACTIVE";
+          if (fleetQuarantined) {
+            stopV1Sim(false);
+            applyKillSwitchQuarantine(currentAct);
+          } else {
+            startAct(currentAct, autoLoop);
+          }
+        });
+      }
 
       document.getElementById("btn-speed").addEventListener("click", function () {
         speed = speed === 1.0 ? 1.5 : (speed === 1.5 ? 0.7 : 1.0);
@@ -3682,7 +3813,7 @@
           what: "Enforces 40-char SHA-pinned GitHub Actions, @sha256: non-root Docker builds, cosign SBOM signing, and 1-click rollback scripts.",
           why: "Hardens the repository's CI/CD and container supply chain without manual security retrofits.",
           shields: "EBP-LH-021: 40-char SHA-pinned Node 24 actions + OIDC permissions\nEBP-LH-022: Zero secrets inside if: expressions\nGEM-LH-043: Dual-key PLAN_SIGNING_SECRET_PREVIOUS zero-downtime rotation",
-          code: "FROM python:3.13-slim@sha256:...\nUSER 10001:10001\n./deploy/ad-guard-pilot-deploy.sh --rollback --tag v1.0.0"
+          code: "FROM python:3.13-slim@sha256:...\nUSER 10001:10001\n./deploy/ad-guard-pilot-deploy.sh --rollback --tag v1.0.3"
         },
         mod_tenancy: {
           tag: "Tier-2 #6 · tenancy_and_ledger.md",
@@ -3728,9 +3859,9 @@
           tag: "Tier-2 #11 · gcp_adk_and_connectors.md",
           title: "11. Google ADK & GCP Connectors (v1.9.4)",
           what: "Composes LlmAgent, SequentialAgent, ParallelAgent, and AgentTool on Vertex AI Agent Engine with BigQuery, Cloud SQL pgvector, Vertex AI Search, and SharePoint/M365 MCP.",
-          why: "Enforces pre-RRF tenant ACL trimming, Flash -> Pro/Claude Model Garden escalation, and after_model_callback payload grounding.",
-          shields: "ADK-01: Frozen Pydantic v2 ToolContext + GuardrailEngine wrapper\nADK-02: Parameterized BigQuery (@param, LIMIT<=500) & pgvector (WHERE tenant_id=%s)\nADK-03: Flash -> Claude Model Garden escalation on Risk>=3 or conf < 0.75",
-          code: "deploy/vertex-agent-engine.yaml (ReasoningEngine, Python 3.13+, 2048MB)\nmodel_tier: gemini-2.5-flash -> vertex_ai/claude-sonnet-4-6"
+          why: "Enforces pre-RRF tenant ACL trimming, Gemini 3.8 Flash -> Gemini 3.8 Pro / Claude Sonnet 4.6 escalation (risk_tier >= 3, confidence < 0.75, schema_retry, or budget-bounded fallback), and after_model_callback payload grounding.",
+          shields: "ADK-01: Frozen Pydantic v2 ToolContext + GuardrailEngine wrapper\nADK-02: Parameterized BigQuery (@param, LIMIT<=500) & pgvector (WHERE tenant_id=%s)\nADK-03: Gemini 3.8 Flash -> Gemini 3.8 Pro / Claude Sonnet 4.6 escalation (src/ad_guard_pilot/connectors/adk.py)",
+          code: "deploy/vertex-agent-engine.yaml (ReasoningEngine, Python 3.13+, 2048MB)\nmodel_tier: gemini-3.8-flash-high -> vertex_ai/claude-sonnet-4-6"
         },
         mod_terraform_gitops: {
           tag: "Tier-2 #12 · terraform_gitops.md",
@@ -4122,8 +4253,8 @@
           what: "Runs daily terraform plan -detailed-exitcode (06:00 UTC); exit code 2 alerts SRE/Security without auto-applying. Supports 1-click @sha256: / rollback_tag rollback.",
           why: "Detects out-of-band console edits immediately and provides instant deterministic rollback if a release regresses.",
           reusableContract: "governance/modules/terraform_gitops.md & packaging_and_release.md",
-          shields: "[Drift Gate] 0 6 * * * cron -> exit code 2 fails check & alerts SRE\n[1-Click Rollback] ./deploy/ad-guard-pilot-deploy.sh --rollback --tag v1.9.4",
-          code: "# .github/workflows/terraform-drift.yml\nterraform plan -detailed-exitcode  # exit 2 -> alert SRE/Security\n./deploy/ad-guard-pilot-deploy.sh --rollback --tag v1.9.4"
+          shields: "[Drift Gate] 0 6 * * * cron -> exit code 2 fails check & alerts SRE\n[1-Click Rollback] ./deploy/ad-guard-pilot-deploy.sh --rollback --tag v1.0.3",
+          code: "# .github/workflows/terraform-drift.yml\nterraform plan -detailed-exitcode  # exit 2 -> alert SRE/Security\n./deploy/ad-guard-pilot-deploy.sh --rollback --tag v1.0.3"
         }
       };
 
