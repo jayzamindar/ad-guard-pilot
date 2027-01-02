@@ -29,5 +29,5 @@ deployments must choose the appropriate persistence topology for their replica c
 
 ## 3. Pre-Upgrade & Rollback Ledger Verification
 1. Execute `PRAGMA wal_checkpoint(TRUNCATE);` and snapshot `data/ad_ledger.db` before promoting a new `@sha256:` image digest.
-2. Maintain `N` and `N-1` expand-and-contract `PRAGMA user_version` schema compatibility so 1-click rollback (`--rollback --tag v1.0.0`) never fails on schema drift.
+2. Maintain `N` and `N-1` expand-and-contract `PRAGMA user_version` schema compatibility so 1-click rollback (`--rollback --tag v1.0.1`) never fails on schema drift.
 3. Verify `verify_ledger_chain()` and HTTP `200` on `/v1/health` and `/v1/ready` immediately after cutover or rollback.

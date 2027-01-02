@@ -13,6 +13,7 @@ from typing import Any, BinaryIO, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from ad_guard_pilot import __version__
 from ad_guard_pilot.connectors.adapters import (
     BigQueryConnector,
     CloudSQLPgVectorConnector,
@@ -184,7 +185,7 @@ class MCPDispatcher:
                 req_id,
                 {
                     "protocolVersion": SUPPORTED_PROTOCOL_VERSION,
-                    "serverInfo": {"name": "ad-guard-pilot", "version": "0.1.0"},
+                    "serverInfo": {"name": "ad-guard-pilot", "version": __version__},
                     "capabilities": {
                         "tools": {"listChanged": False},
                         "prompts": {"listChanged": False},

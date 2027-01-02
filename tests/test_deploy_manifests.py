@@ -201,6 +201,33 @@ def test_terraform_gitops_sa_isolation_and_no_hardcoded_secrets() -> None:
         "infra/outputs.tf",
         ".github/workflows/ci.yml",
         ".github/workflows/release-container.yml",
+        ".github/workflows/terraform-plan.yml",
+        ".github/workflows/terraform-apply.yml",
+        ".github/workflows/terraform-drift.yml",
     ]
     for path in targets:
         assert not SECRET_PATTERN.search(_read(path)), f"Potential secret found in {path}"
+
+
+def test_terraform_workflows_wire_required_tf_vars_and_dispatch() -> None:
+    apply_text = _read(".github/workflows/terraform-apply.yml")
+    apply_data = yaml.safe_load(apply_text)
+    dispatch_inputs = apply_data[True]["workflow_dispatch"]["inputs"]
+    assert "container_image" in dispatch_inputs
+    assert dispatch_inputs["container_image"]["required"] is False
+
+    for wf_rel in (
+        ".github/workflows/terraform-plan.yml",
+        ".github/workflows/terraform-apply.yml",
+        ".github/workflows/terraform-drift.yml",
+    ):
+        text = _read(wf_rel)
+        for required in (
+            "TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}",
+            "TF_VAR_github_repository: ${{ github.repository }}",
+            "TF_VAR_container_image:",
+            "terraform -chdir=infra validate",
+        ):
+            assert required in text, f"{wf_rel} missing: {required}"
+
+    assert "${{ github.event.inputs.container_image || vars.CONTAINER_IMAGE }}" in apply_text

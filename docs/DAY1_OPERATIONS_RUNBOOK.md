@@ -67,3 +67,13 @@ Execute and verify backups and disaster recovery procedures without breaking `de
 2. **Managed Postgres PITR:** Enable continuous WAL archiving with automated base snapshots so Point-in-Time Recovery (PITR) can restore to an exact timestamp or LSN prior to incident onset.
 3. **Multi-Region Failover:** Promote the standby read-replica in the secondary region (managed Postgres) or restore the latest verified snapshot plus `audit_logs/` replay (single-writer SQLite), run `ad-guard-pilot check-env`, and confirm `/v1/health` + `/v1/ready` HTTP `200` before shifting DNS/ingress.
 4. **Mandatory Post-Restore Validation:** Run `verify_ledger_chain()` (Section 3) and `ad-guard-pilot replay-policy` (Section 4) on the restored database to confirm zero broken `prev_entry_hash` links or trigger tampering before re-enabling `ops-gateway` writes.
+
+---
+
+## 6. Terraform GitOps Promotion & Immutable Digest Rollback
+
+`infra/main.tf` separates CI/CD deployment (`sa-deploy-<env>`, authenticated via GitHub OIDC WIF) from Cloud Run execution (`sa-runtime-<env>`, least-privilege runtime access only):
+
+- **Required GitHub Variables:** `GCP_WIF_PROVIDER`, `GCP_WIF_SERVICE_ACCOUNT` (or `GCP_DEPLOY_SA_EMAIL`), `GCP_PROJECT_ID`, and `CONTAINER_IMAGE` (passed as `TF_VAR_project_id`, `TF_VAR_github_repository`, and `TF_VAR_container_image`). When `GCP_WIF_PROVIDER` is unset, workflows fall back to offline `terraform fmt`/`validate`.
+- **Promote or Roll Back `@sha256:` Digests (`dev` -> `staging` -> `prod`):** After building/verifying an image via `.github/workflows/release-container.yml`, run **Actions** -> **Terraform Apply (Merge & Promote)** (`.github/workflows/terraform-apply.yml`) -> **Run workflow** with `container_image` set to the target `@sha256:` digest (or leave blank to use `vars.CONTAINER_IMAGE`).
+- **Drift Monitoring:** `.github/workflows/terraform-drift.yml` runs `terraform plan -detailed-exitcode` daily at `06:00 UTC` without mutating state.

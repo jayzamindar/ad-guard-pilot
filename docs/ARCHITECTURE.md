@@ -10,8 +10,8 @@
 ```mermaid
 flowchart TB
     U["0. Media Trader / Blu / A2A Peer<br/>(OAuth/OIDC JWT + entitled_client_ids)"] -->|"1. Authenticated Request (<=10MB)"| API["2. FastAPI / MCP / A2A Ingress<br/>(Platform Identity + Cedar Policy)"]
-    API -->|"3. before_model_callback<br/>(PII Tokenize + <untrusted_telemetry_data>)"| ORCH["4. ADK Root Orchestrator<br/>(Gemini 2.5 Pro + Session/ArtifactService)"]
-    ORCH -->|"5a. Brief & Nomenclature"| SUB1["5b. Brief Specialist (Gemini 2.5 Flash)<br/>+ Regex Nomenclature Validator"]
+    API -->|"3. before_model_callback<br/>(PII Tokenize + <untrusted_telemetry_data>)"| ORCH["4. ADK Root Orchestrator<br/>(Gemini 3.8 Pro + Session/ArtifactService)"]
+    ORCH -->|"5a. Brief & Nomenclature"| SUB1["5b. Brief Specialist (Gemini 3.8 Flash / gemini-3.8-flash-high)<br/>+ Regex Nomenclature Validator"]
     ORCH -->|"5c. Pacing & CPA (AgentTool)"| SUB2["5d. Pacing Analyst (Flash -> Claude)<br/>+ BigQuery / Hybrid RAG"]
     SUB1 --> RG["6. read-gateway (SQLite WAL mode=ro)<br/>Cloud SQL pgvector / Vertex Search / M365"]
     SUB2 --> RG

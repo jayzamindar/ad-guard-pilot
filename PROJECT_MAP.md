@@ -26,7 +26,7 @@
 - `governance/modules/saga_and_resilience.md` - LIFO Saga compensating rollback + append-only `decision_ledger`, per-`(tenant_id, session_id)` rate limits/step caps, & `Decimal`-only math + verification sandbox.
 - `governance/modules/gateway_topology_and_memory.md` - Split `read-gateway`/`ops-gateway`, JIT credential brokering, `A2ATaskEnvelope` (`hop_count <= 5`, `attenuated_scopes`), & `(tenant_id, user_id, agent_id)` `MemoryService`.
 - `governance/modules/gcp_adk_and_connectors.md` - Google ADK (`LlmAgent`/`SequentialAgent`/`ParallelAgent`/`AgentTool`), Vertex Agent Engine, BigQuery/Cloud SQL `pgvector`/GCS/Vertex Search/M365 connectors, & Flash→Pro/Claude escalation.
-- `governance/modules/terraform_gitops.md` - Separate WIF Deploy vs. Runtime service accounts, Terraform `plan`-on-PR, `apply`-on-merge, & drift detection.
+- `governance/modules/terraform_gitops.md` - Separate WIF Deploy (`sa-deploy-<env>`) vs. Runtime (`sa-runtime-<env>`) SAs, `TF_VAR_*` wiring, `workflow_dispatch` `@sha256:` promotion/rollback, & drift detection.
 - `governance/domains/finops_reference.md` & `governance/domains/accounting_close_reference.md` - Swappable `[DOMAIN REFERENCE]` packs (`finops` & `accounting-close` CloseGuard AI).
 
 ## Scaffold Target Layout (`src/ad_guard_pilot/`) & Skills (`skills/`) — Phase 8 Complete

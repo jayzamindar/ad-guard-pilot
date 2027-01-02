@@ -9,7 +9,7 @@
 2. **Zero Static Keys:** Long-lived JSON service-account keys (`*service-account*.json`) are strictly forbidden in Git, CI secrets, and container images.
 
 ## 2. Terraform / OpenTofu GitOps Lifecycle
-1. **`plan`-on-PR (`.github/workflows/terraform-plan.yml`):** Every pull request touching `infra/` or `deploy/` **MUST** run `terraform fmt -check`, `terraform validate`, and `terraform plan -no-color` using OIDC WIF, posting a summary to the PR without mutating state.
-2. **`apply`-on-Merge (`.github/workflows/terraform-apply.yml`):** Merges to `main` execute `terraform apply -auto-approve` against `dev`, then promote sequentially through `staging` and `prod` via GitHub Environments with required manual reviewer approvals.
+1. **`plan`-on-PR (`.github/workflows/terraform-plan.yml`):** Every pull request touching `infra/` or `deploy/` **MUST** run `terraform fmt -check`, `terraform validate`, and (when `vars.GCP_WIF_PROVIDER` is set) `terraform plan -no-color` using OIDC WIF (`GCP_WIF_PROVIDER`, `GCP_WIF_SERVICE_ACCOUNT`, `GCP_PROJECT_ID`, `CONTAINER_IMAGE` -> `TF_VAR_*`).
+2. **`apply`-on-Merge & `workflow_dispatch` Promotion/Rollback (`.github/workflows/terraform-apply.yml`):** Merges to `main` (or manual `workflow_dispatch` runs with an optional `container_image` `@sha256:` digest override) execute `terraform apply -auto-approve -input=false` against `dev`, then promote sequentially through `staging` and `prod` via GitHub Environments with required manual reviewer approvals.
 3. **Scheduled Drift Detection (`.github/workflows/terraform-drift.yml`):** Run `terraform plan -detailed-exitcode` on a daily cron schedule (`0 6 * * *`); exit code `2` (drift detected) **MUST** fail the check and alert SRE/Security without auto-applying unreviewed changes.
 4. **Remote State & Locking:** Store Terraform state in encrypted, versioned remote object storage (e.g., GCS bucket with uniform bucket-level access and state locking), never in local files or Git.

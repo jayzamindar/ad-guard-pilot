@@ -23,6 +23,7 @@ from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from ad_guard_pilot import __version__
 from ad_guard_pilot.config import Settings
 from ad_guard_pilot.guardrails.engine import GuardrailEngine
 from ad_guard_pilot.guardrails.hitl import HITLStore
@@ -188,7 +189,7 @@ def create_sse_app(
                 await asyncio.sleep(min(0.05, float(settings.sse_drain_timeout_sec)))
             await ledger_store.checkpoint_wal_async("TRUNCATE")
 
-    app = FastAPI(title="Ad Guard Pilot MCP/A2A Gateway", version="0.1.0", lifespan=_lifespan)
+    app = FastAPI(title="Ad Guard Pilot MCP/A2A Gateway", version=__version__, lifespan=_lifespan)
     access_logger = logging.getLogger("uvicorn.access")
     if not any(isinstance(flt, SensitiveQueryParamFilter) for flt in access_logger.filters):
         access_logger.addFilter(SensitiveQueryParamFilter())
@@ -397,7 +398,7 @@ def create_sse_app(
     async def agent_card() -> dict[str, Any]:
         return {
             "name": "ad-guard-pilot",
-            "version": "0.1.0",
+            "version": __version__,
             "protocol": "a2a/1.0",
             "mcpProtocolVersion": "2024-11-05",
             "uriPrefix": MCP_URI_PREFIX,

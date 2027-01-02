@@ -4,9 +4,9 @@
 [![Python 3.13+](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Coverage >=90%](https://img.shields.io/badge/Coverage-%E2%89%A590%25-2EA44F)](pyproject.toml)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-[![Release](https://img.shields.io/badge/Release-v1.0.0-blue)](Enterprise_Blueprint.md)
+[![Release](https://img.shields.io/badge/Release-v1.0.2-blue)](Enterprise_Blueprint.md)
 
-> **Ad Guard Pilot (`ad-guard-pilot`) is HorizonOS Labs' fail-closed Media Campaign Operations & Agentic Buying Control Plane—pairing Google ADK (`Gemini 2.5 Flash/Pro` + `Claude` on Vertex Model Garden) with deterministic `Decimal` guardrails, `after_model_callback` numerical grounding, OAuth/OIDC tenant isolation (`spectrum`, `sharkninja`, `tropical_smoothie`), and HMAC-SHA256 audit sealing inside a `2048MB` container.**
+> **Ad Guard Pilot (`ad-guard-pilot`) is HorizonOS Labs' fail-closed Media Campaign Operations & Agentic Buying Control Plane—pairing Google ADK (`Gemini 3.8 Flash` (`gemini-3.8-flash-high`) + `Claude` on Vertex Model Garden) with deterministic `Decimal` guardrails, `after_model_callback` numerical grounding, OAuth/OIDC tenant isolation (`spectrum`, `sharkninja`, `tropical_smoothie`), and HMAC-SHA256 audit sealing inside a `2048MB` container.**
 
 ---
 
@@ -23,7 +23,7 @@
 ### Real-World Example: How It Works in 30 Seconds (HorizonOS Labs Client Workspaces)
 1. **The Request (`Spectrum` — High-Spend CTV & Search):** A Spectrum media trader (`entitled_client_ids=["spectrum"]` from OAuth/OIDC) submits a Q1 Fiber Internet brief. `Brief & Nomenclature Specialist` validates regional DMA naming via deterministic Python regex.
 2. **Telemetry & Hybrid RAG (`SharkNinja` — Retail Media & Social):** `Telemetry & Pacing Analyst` queries parameterized BigQuery delivery logs (`CTV -14%`, `Paid Search CPA +18%`), while Hybrid RAG (`Cloud SQL pgvector` + `Vertex AI Search` / `SQLite FTS5` in CI) grounds Q4 CPA targets with pre-RRF ACL filtering.
-3. **Model Tiering & Grounding Callback:** `Gemini 2.5 Flash` extracts the brief and escalates multi-channel attribution to `Claude` (Vertex Model Garden); `after_model_callback` verifies every `Spend`, `CPA`, and `ROAS` figure traces to verified tool payloads (`UNGROUNDED_TOOL_CLAIM` on mismatch).
+3. **Model Tiering & Grounding Callback:** `Gemini 3.8 Flash` (`gemini-3.8-flash-high`) extracts the brief and escalates multi-channel attribution to `Claude` (Vertex Model Garden); `after_model_callback` verifies every `Spend`, `CPA`, and `ROAS` figure traces to verified tool payloads (`UNGROUNDED_TOOL_CLAIM` on mismatch).
 4. **Safety, Velocity Cap & HITL (`Tropical Smoothie Cafe` vs. `Spectrum`):** Pure-Python `Decimal` math enforces `SUM(channel_budgets) == total_cap` (`$0.00` drift). Shifts `<= $2,500` (`Tropical Smoothie` `$1,200` micro-rebalance, `<= $5,000/24h` cap) execute via idempotent A2A; shifts `> $2,500` (`Spectrum` `$15,000` shift) pause in `hitl_checkpoints` (`POST /v1/plans/{plan_id}/resume`). Adversarial cross-tenant injections fail closed (`HTTP 403`).
 5. **Verified Result:** The HMAC-SHA256 signed plan (`<= 300s` TTL) and append-only `decision_ledger` receipt (`data/ad_ledger.db`) are returned with deterministic LIFO Saga rollback steps.
 
@@ -165,35 +165,40 @@ sequenceDiagram
 ```mermaid
 flowchart TD
     N0["0. Ingress & Perimeter Gate<br/>([MCP] / [A2A] Auth, 10MB Cap, NFKC)"] --> N1["1. Multi-Tier Reasoner & [RAG] Context<br/>(Gemini -> OpenRouter -> Heuristics)"]
-    N1 --> N2{"2. GuardrailEngine Risk &<br/>ActionType Enum Classifier"}
-    N2 -->|"Tier 1: Risk 1 (Low / Read-Only)"| T1["3. Tier 1: Auto-Approved Execution<br/>(Deterministic Overwrite + HMAC Seal)"]
-    N2 -->|"Tier 2: Risk 2 (Bounded / Reversible)"| T2["4. Tier 2: Automated Policy & Math Gate<br/>(Safety Floors + Deterministic Rollback)"]
-    N2 -->|"Tier 3+: Risk 3-4 (High Impact / Mitigated)"| T3["5. Tier 3+: Human-in-the-Loop Sign-Off<br/>(HITL Approval Token + <=300s TTL)"]
-    N2 -->|"Fail-Closed: Invalid Enum / Risk 5 / Unmitigated"| T4["6. Fail-Closed Quarantine / Hard Reject<br/>(quarantined=True, Zero Execution)"]
-    T1 --> N7["7. SQLite WAL Ledger & OTel Audit Trail<br/>(Per-Op FileLock + JSONL Receipt)"]
-    T2 --> N7
-    T3 --> N7
-    T4 --> N7
+    N1 --> N2{"2. GuardrailEngine & Cedar Policy<br/>(policies/ad_guard.cedar default-deny)"}
+    N2 -->|"GREEN (Risk 1): Read / Validate / Analyze"| T1["3. GREEN (Tier 1): Auto-Approved<br/>(READ_CAMPAIGN_PACING, VALIDATE_BRIEF_NOMENCLATURE,<br/>ANALYZE_CPA_ANOMALY)"]
+    N2 -->|"YELLOW (Risk 2): Bounded Mutation"| T2["4. YELLOW (Tier 2): Policy & Decimal Gate<br/>(REBALANCE_MICRO_BUDGET <= $2,500)"]
+    N2 -->|"RED (Risk 3): High-Impact Shift"| T3["5. RED (Tier 3): Controller HITL Gate<br/>(PROPOSE_BUDGET_SHIFT > $2,500, SoD)"]
+    N2 -->|"CRITICAL (Risk 4): Live Media Buy"| T4["6. CRITICAL (Tier 4): Controller HITL + Saga<br/>(EXECUTE_MEDIA_BUY, <=300s Token, SoD)"]
+    N2 -->|"QUARANTINE (Risk 5) / Unlisted / Forbid"| T5["7. QUARANTINE (Tier 5): Fail-Closed Reject<br/>(QUARANTINE_CAMPAIGN_ACTION, Zero Execution)"]
+    T1 --> N8["8. SQLite WAL Ledger & OTel Audit Trail<br/>(Per-Op FileLock + JSONL Receipt)"]
+    T2 --> N8
+    T3 --> N8
+    T4 --> N8
+    T5 --> N8
 
     classDef ingress fill:#263238,stroke:#90a4ae,stroke-width:2px,color:#ffffff;
-    classDef tier1 fill:#1b5e20,stroke:#66bb6a,stroke-width:2px,color:#ffffff;
-    classDef tier2 fill:#0d47a1,stroke:#42a5f5,stroke-width:2px,color:#ffffff;
-    classDef tier3 fill:#e65100,stroke:#ffa726,stroke-width:2px,color:#ffffff;
-    classDef tier4 fill:#b71c1c,stroke:#ef5350,stroke-width:2px,color:#ffffff;
+    classDef tier1Green fill:#1b5e20,stroke:#4caf50,stroke-width:2px,color:#ffffff;
+    classDef tier2Yellow fill:#b26a00,stroke:#fbc02d,stroke-width:2px,color:#ffffff;
+    classDef tier3Red fill:#c62828,stroke:#ef5350,stroke-width:2px,color:#ffffff;
+    classDef tier4Critical fill:#8e0000,stroke:#ff5252,stroke-width:2px,color:#ffffff;
+    classDef quarantine fill:#4a0007,stroke:#d32f2f,stroke-width:2px,color:#ffffff;
 
-    class N0,N1,N2,N7 ingress;
-    class T1 tier1;
-    class T2 tier2;
-    class T3 tier3;
-    class T4 tier4;
+    class N0,N1,N2,N8 ingress;
+    class T1 tier1Green;
+    class T2 tier2Yellow;
+    class T3 tier3Red;
+    class T4 tier4Critical;
+    class T5 quarantine;
 ```
 
-| Governance Tier | Color Legend | Trigger Condition (`src/ad_guard_pilot/`) | Automated vs. Human Gate | Audit Trail & Persistence |
+| RiskTier (IntEnum) | Color Legend | Allowlisted `ActionType` Verbs (`src/ad_guard_pilot/models/actions.py`) | Cedar (`policies/ad_guard.cedar`) & HITL Gate | Audit Trail & Persistence |
 | :--- | :--- | :--- | :--- | :--- |
-| **Tier 1: Auto-Approved** | Green (`#1b5e20`) | Valid `ActionType` Enum, Safety Risk Score `1`, read-only or zero-blast-radius intent | **100% Automated** — Deterministic payload overwrite & canonical HMAC-SHA256 seal | Sealed plan + OTel span written to SQLite WAL ledger |
-| **Tier 2: Policy & Math Gate** | Blue (`#0d47a1`) | Valid `ActionType` Enum, Safety Risk Score `2`, reversible mutation passing domain safety floors | **Automated Policy Gate** — Verified against heuristic thresholds & deterministic rollback | Signed plan (`<=300s` TTL) + rollback script persisted |
-| **Tier 3+: HITL Sign-Off** | Amber (`#e65100`) | Safety Risk Score `3–4` (or domain-specific N-tier escalation) with validated mitigation & rollback | **Human-in-the-Loop (HITL)** — Blocks execution until operator approval via SQLite WAL `hitl_checkpoints` (`checkpoint_signature`, `approval_token_hash`) & `POST /v1/plans/{plan_id}/resume` (`<=300s` single-use `approval_token`, SoD `reviewer_id != requester_id`) | Pending/approved HITL checkpoint + `reviewer_id` identity logged |
-| **Fail-Closed Quarantine** | Red (`#b71c1c`) | Unlisted `ActionType` Enum, Risk Score `5`, missing mitigation/rollback, or `CatalogNotFoundError` | **Hard Rejection** — `quarantined=True`, zero command execution, fail-closed response | Quarantine reason code + raw proposal sealed in ledger |
+| **`GREEN = 1`** | Green (`#1b5e20`) | `READ_CAMPAIGN_PACING`, `VALIDATE_BRIEF_NOMENCLATURE`, `ANALYZE_CPA_ANOMALY` | **100% Automated (`permit` for active tenant, `risk_tier <= 2`)** — Deterministic payload overwrite & canonical HMAC-SHA256 seal | Sealed plan + OTel span written to SQLite WAL ledger |
+| **`YELLOW = 2`** | Yellow (`#b26a00`) | `REBALANCE_MICRO_BUDGET` | **Automated Policy & `Decimal` Math Gate (`permit` for active tenant, `risk_tier <= 2`)** — Enforces `$0.00` sum drift, `<= $2,500` micro-rebalance ceiling, & deterministic LIFO rollback | Signed plan (`<=300s` TTL) + rollback script persisted |
+| **`RED = 3`** | Red (`#c62828`) | `PROPOSE_BUDGET_SHIFT` | **Controller HITL Sign-Off (`permit` only for `controller`/`admin` with `hitl_approved == true && policy_hash_match == true`; `forbid` otherwise)** — Pauses in SQLite WAL `hitl_checkpoints` and resumes via `POST /v1/plans/{plan_id}/resume` (`<=300s` single-use `approval_token`, SoD `reviewer_id != requester_id`) | Pending/approved HITL checkpoint + `reviewer_id` identity logged |
+| **`CRITICAL = 4`** | Crimson (`#8e0000`) | `EXECUTE_MEDIA_BUY` | **Controller HITL + Idempotent Saga Gate (`permit` only for `controller`/`admin` with `hitl_approved == true && policy_hash_match == true`; `forbid` otherwise)** — Requires verified HITL approval (`reviewer_id != requester_id`), `idempotency_key`, & LIFO compensating rollback | Signed execution plan, `reviewer_id`, & Saga receipt persisted |
+| **`QUARANTINE = 5`** | Dark Red (`#4a0007`) | `QUARANTINE_CAMPAIGN_ACTION` *(plus unlisted enums / `forbid-wins` violations)* | **Fail-Closed Hard Reject (`default-deny` / `forbid-wins`)** — Unconditionally blocks cross-tenant access (`tenant_match == false`), unapproved `Risk >= 3`, or missing rollback (`quarantined=True`, zero execution) | Quarantine reason code + raw proposal sealed in ledger |
 
 > **Semantic Color-Harmony Guardrail (Traffic-Light Override Rule):**
 > Preserve the default 4-tier palette above (`#1b5e20` Green, `#0d47a1` Blue, `#e65100` Amber, `#b71c1c` Red) for numeric/policy tiers. However, whenever a domain's governance tiers explicitly use Traffic-Light color names (`GREEN` / `YELLOW` / `RED` + `QUARANTINE`), the Mermaid `classDef` fills **MUST** match the named color 1:1—never rendering a `YELLOW` label in Blue or a `RED` label in Orange:
@@ -293,7 +298,8 @@ flowchart TD
 │   ├── architecture_motion_studio.html  # Offline 100vh HTML5/SVG Motion Studio (View 1 + View 2 Tab D)
 │   └── README.md                  # Zero-build Motion Studio launch & Tab D walkthrough
 ├── deploy/                        # CIS non-root Dockerfile, cloud manifests & ad-guard-pilot-deploy.sh (--rollback)
-├── .github/workflows/             # ci.yml & release-container.yml (40-char SHA-pinned, rollback_tag)
+├── infra/                         # Terraform IaC (main.tf, variables.tf, outputs.tf) for Cloud Run & WIF SA isolation
+├── .github/workflows/             # ci.yml, release-container.yml, terraform-plan.yml, terraform-apply.yml & terraform-drift.yml
 ├── GEMINI.md                      # Master engineering & security handbook
 ├── Enterprise_Blueprint.md        # Phase-by-phase production build blueprint
 ├── CHEATSHEET.md                  # Executive study guide & architect Q&A
@@ -310,7 +316,7 @@ flowchart TD
 - [User Requirements Document (`docs/URD.md`)](docs/URD.md) — Personas, domain workflows, and use cases.
 - [Product Requirements Document (`docs/PRD.md`)](docs/PRD.md) — Functional capabilities, NFRs, and KPIs.
 - [Technical Requirements Document (`docs/TRD.md`)](docs/TRD.md) — Data contracts, HMAC formulas, MCP schemas, and limits.
-- [Stakeholder Brief Questions (`docs/Business_Brief_Questions.md`)](docs/Business_Brief_Questions.md) — Versioned Phase -1 plain-English `A / B / C` checkboxes & `CR-000` sign-off.
+- [Stakeholder Brief Questions (`docs/BUSINESS_BRIEF_QUESTIONS.md`)](docs/BUSINESS_BRIEF_QUESTIONS.md) — Versioned Phase -1 plain-English `A / B / C` checkboxes & `CR-000` sign-off.
 - [FDE Discovery Workshop (`docs/DISCOVERY_WORKSHOP_TEMPLATE.md`)](docs/DISCOVERY_WORKSHOP_TEMPLATE.md) — Working Backwards BRD, Pain-Point Matrix, As-Is vs. To-Be Mermaid, & Rules vs. AI vs. HITL table.
 - [System Architecture (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md) — Numbered C4 diagrams, sequence flows, and subsystem boundaries.
 - [Deployment Guide (`docs/Cloud_Deployment_Guide.md`)](docs/Cloud_Deployment_Guide.md) — Turnkey deployment runbook for Standard Enterprise Cloud (AWS / Azure / Kubernetes).
@@ -376,14 +382,20 @@ pip install -e ".[dev]"
 cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
 # Edit .env to set your real GEMINI_API_KEY, MCP_API_KEY, PLAN_SIGNING_SECRET, etc.
 
-# 3. Preflight secret & Gate 0B skeleton check, then run CLI or launch MCP server
+# 3. Preflight secret & Gate 0B skeleton check, then run CLI, replay Cedar policy, or launch MCP server
 ad-guard-pilot check-env
 python scripts/verify_skeleton.py
+ad-guard-pilot replay-policy --policy-file policies/ad_guard.cedar  # read-only (mode=ro) ledger replay
 ad-guard-pilot --help
 ad-guard-pilot run-mcp --transport sse --port 8080  # (optional Click alias: serve)
 ```
 
-For production containerization (CIS non-root `python:3.13-slim` + `HEALTHCHECK`), GitHub Actions `workflow_dispatch` releases (`action`, `rollback_tag`, `target_cloud` with `sbom.spdx.json` + keyless Sigstore `cosign` OIDC attestation), and multi-cloud deployment (`Standard Enterprise Cloud (AWS / Azure / Kubernetes)` / AWS ECS, Azure Container Apps, GCP Cloud Run), follow the step-by-step browser deploy, live `v1.0.0 -> v1.0.1` upgrade, and 1-click rollback runbook in [docs/Cloud_Deployment_Guide.md](docs/Cloud_Deployment_Guide.md).
+For production containerization (CIS non-root `python:3.13-slim` + `HEALTHCHECK`), GitHub Actions `workflow_dispatch` releases (`action`, `rollback_tag`, `target_cloud` with `sbom.spdx.json` + keyless Sigstore `cosign` OIDC attestation), and multi-cloud deployment (`Standard Enterprise Cloud (AWS / Azure / Kubernetes)` / AWS ECS, Azure Container Apps, GCP Cloud Run), follow the step-by-step browser deploy, live `v1.0.1 -> v1.0.2` upgrade, and 1-click rollback runbook in [docs/Cloud_Deployment_Guide.md](docs/Cloud_Deployment_Guide.md).
+
+**Terraform GitOps Promotion & Rollback (`infra/`):**
+- **PR Validation (`.github/workflows/terraform-plan.yml`):** Runs `terraform fmt -check`, `validate`, and `plan` on pull requests touching `infra/**` or `deploy/**`.
+- **Sequential Promotion & `@sha256:` Rollback (`.github/workflows/terraform-apply.yml`):** Promotes `dev` -> `staging` -> `prod` through GitHub Environment approval gates using OIDC Workload Identity Federation (`sa-deploy-<env>` at deploy time vs. least-privilege `sa-runtime-<env>` on Cloud Run), and supports `workflow_dispatch` rollback to any prior immutable `@sha256:` digest.
+- **Drift Detection (`.github/workflows/terraform-drift.yml`):** Runs scheduled drift checks against live infrastructure; see [docs/Cloud_Deployment_Guide.md](docs/Cloud_Deployment_Guide.md) and [governance/modules/terraform_gitops.md](governance/modules/terraform_gitops.md).
 
 ---
 
@@ -393,7 +405,7 @@ For production containerization (CIS non-root `python:3.13-slim` + `HEALTHCHECK`
 Run the consolidated local verification gate (plus Gate 0B walking-skeleton check) before every commit or phase sign-off:
 
 ```bash
-python scripts/verify_skeleton.py && ruff check src/ tests/ && ruff format --check src/ tests/ && mypy src/ && pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90
+python scripts/verify_skeleton.py && ruff check src/ tests/ scripts/ && ruff format --check src/ tests/ scripts/ && mypy src/ && pytest -q --tb=short --cov=src/ad_guard_pilot --cov-report=term:skip-covered --cov-fail-under=90
 ```
 
 > **Golden Path Delivery & Parallelism:** Scale from `Gate 0A` (`evals/golden_cases.json`) and `Gate 0B` (`scripts/verify_skeleton.py`) to `Gate 5` (`SHADOW_MODE=true` asynchronous shadow validation) before live cutover, isolating parallel workers in dedicated `git worktree` branches with exclusive write-file ownership. Explore the full 6-role assembly line and 3-scenario Shadow/FinOps simulator offline in [project_motion_architecture_demo/architecture_motion_studio.html](project_motion_architecture_demo/architecture_motion_studio.html) (or via the [docs/architecture_motion_studio.html](docs/architecture_motion_studio.html) redirect, `Tab D · Golden Path & Build Lifecycle`).

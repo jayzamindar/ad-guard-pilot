@@ -16,7 +16,7 @@ from ad_guard_pilot.models import (
     RiskTier,
 )
 
-__version__ = "0.1.0"
+__version__ = "1.0.2"
 
 # Backward-compatibility shims for callers
 PilotSettings = Settings
