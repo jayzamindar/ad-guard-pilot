@@ -77,20 +77,20 @@ Every release build in `.github/workflows/release-container.yml` (`timeout-minut
    - `sbom.spdx.json` generation and `cosign verify-attestation` passing with `https://token.actions.githubusercontent.com`.
    - OCI image pushed to the target registry with its immutable `@sha256:` digest.
 
-### Part 2 — Live Production Upgrade (`v1.0.1` -> `v1.0.2`)
+### Part 2 — Live Production Upgrade (`v1.0.2` -> `v1.0.3`)
 1. **Verify Green CI:** Confirm `.github/workflows/ci.yml` is green on `main` (`ruff`, `mypy`, `pytest --cov-fail-under=90`, `uv lock --check`, `pip-audit`).
-2. **Publish Release Tag `v1.0.2`:**
-   - **GitHub UI:** Go to **Releases** -> **Draft a new release** -> **Choose a tag** -> type `v1.0.2` (**Create new tag: `v1.0.2` on publish**) -> **Publish release**.
-   - **CLI Equivalent:** `git tag -a v1.0.2 -m "Release v1.0.2" && git push origin v1.0.2`.
+2. **Publish Release Tag `v1.0.3`:**
+   - **GitHub UI:** Go to **Releases** -> **Draft a new release** -> **Choose a tag** -> type `v1.0.3` (**Create new tag: `v1.0.3` on publish**) -> **Publish release**.
+   - **CLI Equivalent:** `git tag -a v1.0.3 -m "Release v1.0.3" && git push origin v1.0.3`.
 3. **Pre-Upgrade Backup & WAL Checkpoint:**
    ```bash
    sqlite3 data/ad_ledger.db "PRAGMA wal_checkpoint(TRUNCATE);"
-   cp data/ad_ledger.db "backups/ad_ledger-pre-v1.0.2-$(date -u +%Y%m%dT%H%M%SZ).db"
+   cp data/ad_ledger.db "backups/ad_ledger-pre-v1.0.3-$(date -u +%Y%m%dT%H%M%SZ).db"
    ```
 4. **Preflight & Expand-and-Contract Check:** Run `ad-guard-pilot check-env` against the target environment's injected secret store to verify `PLAN_SIGNING_SECRET` / `PLAN_SIGNING_SECRET_PREVIOUS` and `PRAGMA user_version` (`N` and `N-1` compatibility).
 5. **Immutable `@sha256:` Promotion & Graceful Drain:**
    - For single-writer SQLite WAL (`deploy/k8s-deployment.yaml` `Recreate` or `docker-compose.prod.yml`), send `SIGTERM` so `SSE_DRAIN_TIMEOUT_SEC=15` (`<= stop_grace_period - 10s`) drains active `/v1/` SSE streams and flushes WAL before starting the new `@sha256:` container.
-   - Or run `bash deploy/ad-guard-pilot-deploy.sh --deploy --tag v1.0.2 --target-cloud ghcr-universal`.
+   - Or run `bash deploy/ad-guard-pilot-deploy.sh --deploy --tag v1.0.3 --target-cloud ghcr-universal`.
 6. **Post-Cutover Verification:** Confirm HTTP `200` on `/v1/health` and `/v1/ready`, and verify `decision_ledger` integrity via `LedgerStore.verify_ledger_chain()` (see [docs/DAY1_OPERATIONS_RUNBOOK.md](DAY1_OPERATIONS_RUNBOOK.md)).
 
 ### Part 3 — 1-Click Rollback (`action: rollback` + `rollback_tag`)

@@ -4,7 +4,7 @@
 [![Python 3.13+](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Coverage >=90%](https://img.shields.io/badge/Coverage-%E2%89%A590%25-2EA44F)](pyproject.toml)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-[![Release](https://img.shields.io/badge/Release-v1.0.2-blue)](Enterprise_Blueprint.md)
+[![Release](https://img.shields.io/badge/Release-v1.0.3-blue)](Enterprise_Blueprint.md)
 
 > **Ad Guard Pilot (`ad-guard-pilot`) is HorizonOS Labs' fail-closed Media Campaign Operations & Agentic Buying Control Plane—pairing Google ADK (`Gemini 3.8 Flash` (`gemini-3.8-flash-high`) + `Claude` on Vertex Model Garden) with deterministic `Decimal` guardrails, `after_model_callback` numerical grounding, OAuth/OIDC tenant isolation (`spectrum`, `sharkninja`, `tropical_smoothie`), and HMAC-SHA256 audit sealing inside a `2048MB` container.**
 
@@ -390,7 +390,7 @@ ad-guard-pilot --help
 ad-guard-pilot run-mcp --transport sse --port 8080  # (optional Click alias: serve)
 ```
 
-For production containerization (CIS non-root `python:3.13-slim` + `HEALTHCHECK`), GitHub Actions `workflow_dispatch` releases (`action`, `rollback_tag`, `target_cloud` with `sbom.spdx.json` + keyless Sigstore `cosign` OIDC attestation), and multi-cloud deployment (`Standard Enterprise Cloud (AWS / Azure / Kubernetes)` / AWS ECS, Azure Container Apps, GCP Cloud Run), follow the step-by-step browser deploy, live `v1.0.1 -> v1.0.2` upgrade, and 1-click rollback runbook in [docs/Cloud_Deployment_Guide.md](docs/Cloud_Deployment_Guide.md).
+For production containerization (CIS non-root `python:3.13-slim` + `HEALTHCHECK`), GitHub Actions `workflow_dispatch` releases (`action`, `rollback_tag`, `target_cloud` with `sbom.spdx.json` + keyless Sigstore `cosign` OIDC attestation), and multi-cloud deployment (`Standard Enterprise Cloud (AWS / Azure / Kubernetes)` / AWS ECS, Azure Container Apps, GCP Cloud Run), follow the step-by-step browser deploy, live `v1.0.2 -> v1.0.3` upgrade, and 1-click rollback runbook in [docs/Cloud_Deployment_Guide.md](docs/Cloud_Deployment_Guide.md).
 
 **Terraform GitOps Promotion & Rollback (`infra/`):**
 - **PR Validation (`.github/workflows/terraform-plan.yml`):** Runs `terraform fmt -check`, `validate`, and `plan` on pull requests touching `infra/**` or `deploy/**`.
