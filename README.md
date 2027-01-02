@@ -281,7 +281,7 @@ flowchart TD
 │   ├── ledger/                    # SQLite WAL + per-op FileLock writes & JSONL rotation
 │   ├── mcp/                       # FastAPI/SSE + stdio JSON-RPC 2.0 gateway & 10MB cap
 │   ├── observability.py           # OpenTelemetry spans/metrics & secret-scrubbed JSON logs
-│   └── cli.py                     # Typer/Click CLI entrypoint (ad-guard-pilot)
+│   └── cli.py                     # Argparse CLI entrypoint (ad-guard-pilot)
 ├── tests/                         # Unit, integration, concurrency & security test suites
 ├── evals/
 │   └── golden_cases.json          # Deterministic golden evaluation & regression cases
@@ -340,7 +340,7 @@ flowchart TD
 - [Accounting Close Domain Pack (`governance/domains/accounting_close_reference.md`)](governance/domains/accounting_close_reference.md) — CloseGuard AI (`10d -> 3d` KPIs, 4-agent workflow, `policies/close_guard.cedar`, & `data/mock_gl/`).
 - [Master Engineering Handbook (`GEMINI.md`)](GEMINI.md) — Non-negotiable security invariants and engineering standards.
 - [Master Production Blueprint (`Enterprise_Blueprint.md`)](Enterprise_Blueprint.md) — Phase-by-phase build checklist and Definition of Done.
-- [Executive Study Cheatsheet (`CHEATSHEET.md`)](CHEATSHEET.md) — 45-second screen-share hook, quick-recall table, trade-offs, and 16 Principal AI Architect Q&As.
+- [Executive Study Cheatsheet (`CHEATSHEET.md`)](CHEATSHEET.md) — 45-second screen-share hook, quick-recall table, trade-offs, 21 Principal AI Architect Q&As, and 5-minute live screen-share demo guide.
 - [Compact Repository Index (`PROJECT_MAP.md`)](PROJECT_MAP.md) — Module-to-symbol map for targeted context reads.
 - [Prompt Registry (`modular_prompt.md`)](modular_prompt.md) — Centralized versioned prompt catalog.
 - [Build Prompt Chain (`BUILD_PROMPT.md`)](BUILD_PROMPT.md) — Replayable Phase -1 to Phase 12 build prompt chain.
@@ -387,15 +387,28 @@ ad-guard-pilot check-env
 python scripts/verify_skeleton.py
 ad-guard-pilot replay-policy --policy-file policies/ad_guard.cedar  # read-only (mode=ro) ledger replay
 ad-guard-pilot --help
-ad-guard-pilot run-mcp --transport sse --port 8080  # (optional Click alias: serve)
+ad-guard-pilot run-mcp --transport sse --port 8080  # (alias: serve)
 ```
 
 For production containerization (CIS non-root `python:3.13-slim` + `HEALTHCHECK`), GitHub Actions `workflow_dispatch` releases (`action`, `rollback_tag`, `target_cloud` with `sbom.spdx.json` + keyless Sigstore `cosign` OIDC attestation), and multi-cloud deployment (`Standard Enterprise Cloud (AWS / Azure / Kubernetes)` / AWS ECS, Azure Container Apps, GCP Cloud Run), follow the step-by-step browser deploy, live `v1.0.2 -> v1.0.3` upgrade, and 1-click rollback runbook in [docs/Cloud_Deployment_Guide.md](docs/Cloud_Deployment_Guide.md).
 
-**Terraform GitOps Promotion & Rollback (`infra/`):**
-- **PR Validation (`.github/workflows/terraform-plan.yml`):** Runs `terraform fmt -check`, `validate`, and `plan` on pull requests touching `infra/**` or `deploy/**`.
-- **Sequential Promotion & `@sha256:` Rollback (`.github/workflows/terraform-apply.yml`):** Promotes `dev` -> `staging` -> `prod` through GitHub Environment approval gates using OIDC Workload Identity Federation (`sa-deploy-<env>` at deploy time vs. least-privilege `sa-runtime-<env>` on Cloud Run), and supports `workflow_dispatch` rollback to any prior immutable `@sha256:` digest.
-- **Drift Detection (`.github/workflows/terraform-drift.yml`):** Runs scheduled drift checks against live infrastructure; see [docs/Cloud_Deployment_Guide.md](docs/Cloud_Deployment_Guide.md) and [governance/modules/terraform_gitops.md](governance/modules/terraform_gitops.md).
+**Terraform GitOps Promotion & Rollback ([`infra/main.tf`](infra/main.tf), [`infra/variables.tf`](infra/variables.tf), [`infra/outputs.tf`](infra/outputs.tf)):**
+- **PR Validation ([`.github/workflows/terraform-plan.yml`](.github/workflows/terraform-plan.yml)):** Runs `terraform fmt -check`, `validate`, and `plan` on pull requests touching `infra/**` or `deploy/**`. Validates cleanly offline (`$0` cloud spend) when `vars.GCP_WIF_PROVIDER` is unset, and switches to keyless OIDC (`sa-deploy-<env>` at deploy time vs. least-privilege `sa-runtime-<env>` on Cloud Run) when `GCP_WIF_PROVIDER`, `GCP_WIF_SERVICE_ACCOUNT`, `GCP_PROJECT_ID`, and `CONTAINER_IMAGE` are configured.
+- **Sequential Promotion & `@sha256:` Rollback ([`.github/workflows/terraform-apply.yml`](.github/workflows/terraform-apply.yml)):** Promotes `dev` -> `staging` -> `prod` through GitHub Environment approval gates using OIDC Workload Identity Federation (`sa-deploy-<env>` at deploy time vs. least-privilege `sa-runtime-<env>` on Cloud Run), and supports `workflow_dispatch` rollback to any prior immutable `@sha256:` digest (validating offline `$0` when `vars.GCP_WIF_PROVIDER` is unset).
+- **Drift Detection ([`.github/workflows/terraform-drift.yml`](.github/workflows/terraform-drift.yml)):** Runs daily scheduled drift checks at `0 6 * * *` (06:00 UTC) and on-demand `workflow_dispatch` against live infrastructure (or offline validation `$0` when `vars.GCP_WIF_PROVIDER` is unset); see [docs/Cloud_Deployment_Guide.md](docs/Cloud_Deployment_Guide.md) and [governance/modules/terraform_gitops.md](governance/modules/terraform_gitops.md).
+
+```bash
+# Offline Terraform format & validation ($0 cloud spend; no GCP creds needed)
+terraform -chdir=infra fmt -check -recursive
+terraform -chdir=infra init -backend=false
+terraform -chdir=infra validate
+
+# 1-Click immutable @sha256: promotion or rollback across dev -> staging -> prod
+gh workflow run terraform-apply.yml -f container_image=ghcr.io/jayzamindar/ad-guard-pilot@sha256:<digest>
+
+# On-demand Terraform drift check (also runs daily at 06:00 UTC)
+gh workflow run terraform-drift.yml
+```
 
 ---
 
